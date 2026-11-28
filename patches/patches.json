@@ -28,6 +28,14 @@
     "description": "Adds boiled water as an ingredient for the soup recipes."
   },
   {
+    "file": "Last Seed - Cheesemod Patch.esp",
+    "title": "Cheesemod for EVERYONE",
+    "group": "Food and recipe mods",
+    "requires": ["yumcheese.esp"],
+    "description": "Keeps the cheese (and Raven Whey) of Cheesemod for EVERYONE from spoiling: all 208 foods of the mod go on Last Seed's Preserved list.",
+    "src": "E:/WorkSpace/Last-Seed-2026/patches/own/Last Seed - Cheesemod Patch.esp"
+  },
+  {
     "file": "Last Seed - Falskaar Patch.esp",
     "title": "Falskaar",
     "group": "Food and recipe mods",
