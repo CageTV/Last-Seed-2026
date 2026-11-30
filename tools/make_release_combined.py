@@ -56,6 +56,9 @@ CHANGED = {
     # (the regular build keeps the original script; its numbers are the regular Hunterborn.esp's)
     "Scripts/_Seed_FoodDatastoreHandler.pex": {"esl": os.path.join(EW, "pex", "_Seed_FoodDatastoreHandler.pex")},
     "Scripts/Source/_Seed_FoodDatastoreHandler.psc": {"esl": os.path.join(EW, "scripts-src", "_Seed_FoodDatastoreHandler.psc")},
+    # 1.4.3: the Lich's Consume Life feeds hunger and thirst every second (the bars rise while it runs) and no longer shows a message each second (no FormIDs: the same in both builds)
+    "Scripts/_Seed_LichDeathGripScript.pex": {"common": os.path.join(RC, "_Seed_LichDeathGripScript.pex")},
+    "Scripts/Source/_Seed_LichDeathGripScript.psc": {"common": os.path.join(RC, "Source", "_Seed_LichDeathGripScript.psc")},
 }
 for n, srcs in CHANGED.items():
     for where, p in srcs.items():
