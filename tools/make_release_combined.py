@@ -59,7 +59,15 @@ CHANGED = {
     # 1.4.3: the Lich's Consume Life feeds hunger and thirst every second (the bars rise while it runs) and no longer shows a message each second (no FormIDs: the same in both builds)
     "Scripts/_Seed_LichDeathGripScript.pex": {"common": os.path.join(RC, "_Seed_LichDeathGripScript.pex")},
     "Scripts/Source/_Seed_LichDeathGripScript.psc": {"common": os.path.join(RC, "Source", "_Seed_LichDeathGripScript.psc")},
+    # 1.4.4: the vendor stock script (the Arnleif & Sons chest was never bound in Last Seed 5.3: three errors every update); its LastSeed.esp binds the chest
+    # (094377 in Skyrim.esm, no Last Seed FormIDs in the script: the same in both builds)
+    "Scripts/_Seed_VendorStock.pex": {"common": os.path.join(RC, "_Seed_VendorStock.pex")},
+    "Scripts/Source/_Seed_VendorStock.psc": {"common": os.path.join(RC, "Source", "_Seed_VendorStock.psc")},
 }
+# 1.4.4: the plugins are no longer the 1.0.0 ones (the vendor quest's ArnleifChest property is bound). Regular: release-contents; ESL: tools/esl_build.py's output.
+PLUGINS = {"regular": os.path.join(HERE, "release-contents", "LastSeed.esp"), "esl": os.path.join(EW, "esp", "LastSeed.esp")}
+for k, p in PLUGINS.items():
+    assert os.path.isfile(p), f"missing {k} plugin: {p}"
 for n, srcs in CHANGED.items():
     for where, p in srcs.items():
         assert os.path.isfile(p), f"missing {where} {n}: {p}"
@@ -146,7 +154,7 @@ xml.dom.minidom.parseString(info)
 rr = reg.read("README.txt").decode("utf-8")
 er = esl.read("README.txt").decode("utf-8")
 esl_note = er.split("\n", 1)[1].strip()
-readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL, then which LastSeed.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
+readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL, then which LastSeed.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). New in 1.4.4: the vendor stock script no longer logs three Papyrus errors every update (the Arnleif & Sons chest was never bound in Last Seed 5.3, so the update tried to use a missing chest); a vendor chest that another mod removes or moves is skipped quietly. Works with an existing save. New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
           "then the ESL build's README (differences only matter if you pick ESL).\n\n" + rr.split("\n", 1)[1].strip() +
           "\n\n\n=== ESL BUILD ===\n\n" + esl_note + "\n")
 
@@ -160,8 +168,8 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(d, f"{k}/{DLL_NAME}")
     for n in shared:
         z.writestr("common/" + n, reg.read(n))
-    z.writestr("regular/LastSeed.esp", reg.read("LastSeed.esp"))
-    z.writestr("esl/LastSeed.esp", esl.read("LastSeed.esp"))
+    z.write(PLUGINS["regular"], "regular/LastSeed.esp")
+    z.write(PLUGINS["esl"], "esl/LastSeed.esp")
     for n in esl_only:
         if n not in CHANGED:
             z.writestr("esl/" + n, esl.read(n))
@@ -173,7 +181,8 @@ chk = zipfile.ZipFile(out)
 for name, src, pre in (("regular", reg, "regular/"), ("esl", esl, "esl/")):
     got = {n[len("common/"):]: chk.read(n) for n in chk.namelist() if n.startswith("common/")}
     got.update({n[len(pre):]: chk.read(n) for n in chk.namelist() if n.startswith(pre)})
-    want = {n: src.read(n) for n in files(src) - {"README.txt", DLL_NAME} - set(CHANGED)}
+    want = {n: src.read(n) for n in files(src) - {"README.txt", DLL_NAME, "LastSeed.esp"} - set(CHANGED)}
+    want["LastSeed.esp"] = open(PLUGINS[name], "rb").read()
     for n, srcs in CHANGED.items():
         p = srcs.get("common") or srcs.get(name)
         if p:

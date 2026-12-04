@@ -27,6 +27,7 @@ VirtualMachineAdapter:
       Object: 010895:LastSeed.esp
     - MutagenObjectType: ScriptObjectProperty
       Name: ArnleifChest
+      Object: 094377:Skyrim.esm
     - MutagenObjectType: ScriptObjectProperty
       Name: ArnleifChestAlias
       Object: 53909B:LastSeed.esp
