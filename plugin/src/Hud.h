@@ -10,6 +10,15 @@
 // vitality) in the same style as Frostfall's, stacked directly below Frostfall's group when Frostfall.dll's HUD is on.
 namespace Hud
 {
+	// Bumped when a skin changes (picked again or refreshed), so the HUD reads it and its icons again.
+	unsigned& SkinGeneration();
+
+	// Applies the HUD preset that was just loaded (meters, display mode, skin).
+	void ApplyPreset();
+
+	// The game was loaded (or a new one started): the automatic preset, if any, is loaded again and the original meters re-applied.
+	void OnGameLoaded();
+
 	void __stdcall Render();
 
 	// Fade the Last Seed logo in and out (when Last Seed finishes starting).

@@ -79,11 +79,11 @@ Settings& Settings::Get()
 	return instance;
 }
 
-void Settings::Load()
+void Settings::LoadFrom(const std::filesystem::path& a_path, bool a_isPreset)
 {
 	KeyValues kv;
-	if (!ReadIni(kPath, kv)) {
-		SKSE::log::info("{} not found; using defaults", kPath.string());
+	if (!ReadIni(a_path, kv)) {
+		SKSE::log::info("{} not found; using defaults", a_path.string());
 		return;
 	}
 
@@ -112,13 +112,14 @@ void Settings::Load()
 	GetInt(kv, "iorientation", orientation);
 	GetBool(kv, "bflipfill", flipFill);
 	for (int n = 0; n < kBars; ++n) {
-		const std::string p = "free" + std::to_string(n);
-		GetFloat(kv, (p + "x").c_str(), freeBar[n].x);
-		GetFloat(kv, (p + "y").c_str(), freeBar[n].y);
-		GetInt(kv, (p + "orient").c_str(), freeBar[n].orient);
-		GetBool(kv, (p + "flip").c_str(), freeBar[n].flip);
-		GetFloat(kv, (p + "length").c_str(), freeBar[n].length);
-		GetFloat(kv, (p + "thickness").c_str(), freeBar[n].thickness);
+		const std::string n0 = std::to_string(n);
+		const std::string pf = "ffree" + n0, pi = "ifree" + n0, pb = "bfree" + n0;
+		GetFloat(kv, (pf + "x").c_str(), freeBar[n].x);
+		GetFloat(kv, (pf + "y").c_str(), freeBar[n].y);
+		GetInt(kv, (pi + "orient").c_str(), freeBar[n].orient);
+		GetBool(kv, (pb + "flip").c_str(), freeBar[n].flip);
+		GetFloat(kv, (pf + "length").c_str(), freeBar[n].length);
+		GetFloat(kv, (pf + "thickness").c_str(), freeBar[n].thickness);
 	}
 	GetBool(kv, "bstackunderfrostfall", stackUnderFrostfall);
 	GetBool(kv, "bmatchfrostfall", matchFrostfall);
@@ -136,6 +137,43 @@ void Settings::Load()
 	GetBool(kv, "bshowfatigue", showFatigue);
 	GetBool(kv, "bshowvitality", showVitality);
 	GetBool(kv, "bshowicons", showIcons);
+	if (auto it = kv.find("slanguage"); it != kv.end() && !a_isPreset) {
+		language = it->second;
+	}
+	if (auto it = kv.find("sautopreset"); it != kv.end() && !a_isPreset) {
+		autoPreset = it->second;
+	}
+	if (auto it = kv.find("sskin"); it != kv.end() && !it->second.empty()) {
+		skin = it->second;
+	}
+	GetBool(kv, "bskincolours", skinColours);
+	GetInt(kv, "ioldmeterdisplayneeds", oldMeterDisplay[0]);
+	GetInt(kv, "ioldmeterdisplayvitality", oldMeterDisplay[1]);
+	for (int g = 0; g < 2; ++g) {
+		oldMeterDisplay[g] = std::clamp(oldMeterDisplay[g], -1, 2);
+	}
+	for (int n = 0; n < kOldMeters; ++n) {
+		const std::string n0 = std::to_string(n);
+		const std::string pb = "boldmeter" + n0, pf = "foldmeter" + n0, pi = "ioldmeter" + n0;
+		auto&             o = oldMeter[n];
+		GetBool(kv, (pb + "custom").c_str(), o.custom);
+		GetFloat(kv, (pf + "x").c_str(), o.x);
+		GetFloat(kv, (pf + "y").c_str(), o.y);
+		GetFloat(kv, (pf + "width").c_str(), o.width);
+		GetFloat(kv, (pf + "height").c_str(), o.height);
+		GetFloat(kv, (pf + "opacity").c_str(), o.opacity);
+		GetInt(kv, (pi + "color").c_str(), o.color);
+		GetInt(kv, (pi + "fill").c_str(), o.fill);
+		GetInt(kv, (pi + "hanchor").c_str(), o.hAnchor);
+		GetInt(kv, (pi + "vanchor").c_str(), o.vAnchor);
+		GetFloat(kv, (pf + "rotation").c_str(), o.rotation);
+		o.opacity = std::clamp(o.opacity, 0.0f, 100.0f);
+		o.fill = std::clamp(o.fill, 0, 2);
+		o.hAnchor = std::clamp(o.hAnchor, 0, 2);
+		o.vAnchor = std::clamp(o.vAnchor, 0, 2);
+		o.color = std::clamp(o.color, 0, 0xFFFFFF);
+		o.rotation = std::clamp(o.rotation, -180.0f, 180.0f);
+	}
 
 	containerResetDays = std::clamp(containerResetDays, 1.0f, 365.0f);
 	rawFoodHours = std::clamp(rawFoodHours, 1.0f, 2000.0f);
@@ -165,20 +203,26 @@ void Settings::Load()
 	barThickness = std::clamp(barThickness, 3.0f, 30.0f);
 	spacing = std::clamp(spacing, 2.0f, 40.0f);
 	contextualSeconds = std::clamp(contextualSeconds, 1.0f, 60.0f);
-	SKSE::log::info("Loaded {}", kPath.string());
+	SKSE::log::info("Loaded {}", a_path.string());
+}
+
+void Settings::Load()
+{
+	LoadFrom(kPath);
+	if (!autoPreset.empty() && LoadPreset(autoPreset)) {
+		SKSE::log::info("Automatic preset {} applied", autoPreset);
+	}
 }
 
 void Settings::Save() const
 {
-	std::ofstream out(kPath, std::ios::trunc);
-	if (!out) {
-		SKSE::log::error("Could not write {}", kPath.string());
-		return;
-	}
+	std::ostringstream out;  // built in memory and written in one go, so a crash in the middle of the write never leaves a half-written INI behind
 	out << "; LastSeed.dll settings. Edit them in game from the SKSE Menu Framework page (Last Seed).\n\n";
 	out << "[General]\n";
 	out << "iVersion=" << kVersion << "\n";
 	out << "bAutoStart=" << (autoStart ? 1 : 0) << "\n";
+	out << "sLanguage=" << language << "\n";
+	out << "sAutoPreset=" << autoPreset << "\n";
 	out << "bAskWineBottle=" << (askWineBottle ? 1 : 0) << "\n";
 	out << "bJailPenalty=" << (jailPenalty ? 1 : 0) << "\n";
 	out << "bWaitForFrostfall=" << (waitForFrostfall ? 1 : 0) << "\n";
@@ -193,6 +237,36 @@ void Settings::Save() const
 	out << std::format("fContainerResetDays={:.1f}\n", containerResetDays);
 	out << std::format("fWorldSpoilChance={:.1f}\nfWorldFreshShare={:.1f}\n\n", worldSpoilChance, worldFreshShare);
 	out << "[HUD]\n";
+	WriteHud(out);
+
+	const std::string text = out.str();
+	std::error_code   ec;
+	auto              tmp = kPath;
+	tmp += ".tmp";
+	{
+		std::ofstream file(tmp, std::ios::trunc | std::ios::binary);
+		file << text;
+		file.flush();
+		if (!file) {
+			SKSE::log::error("Could not write {} (is the folder read-only?); the settings are NOT saved", tmp.string());
+			return;
+		}
+	}
+	std::filesystem::rename(tmp, kPath, ec);
+	if (ec) {
+		std::ofstream direct(kPath, std::ios::trunc | std::ios::binary);
+		direct << text;
+		direct.flush();
+		std::filesystem::remove(tmp, ec);
+		if (!direct) {
+			SKSE::log::error("Could not write {}; the settings are NOT saved", kPath.string());
+			return;
+		}
+	}
+}
+
+void Settings::WriteHud(std::ostream& out) const
+{
 	out << "bHudEnabled=" << (hudEnabled ? 1 : 0) << "\n";
 	out << "iDisplayMode=" << displayMode << "\n";
 	out << "iFillMode=" << fillMode << "\n";
@@ -213,6 +287,17 @@ void Settings::Save() const
 	out << "bShowFatigue=" << (showFatigue ? 1 : 0) << "\n";
 	out << "bShowVitality=" << (showVitality ? 1 : 0) << "\n";
 	out << "bShowIcons=" << (showIcons ? 1 : 0) << "\n";
+	out << "sSkin=" << skin << "\n";
+	out << "bSkinColours=" << (skinColours ? 1 : 0) << "\n";
+	out << "iOldMeterDisplayNeeds=" << oldMeterDisplay[0] << "\n";
+	out << "iOldMeterDisplayVitality=" << oldMeterDisplay[1] << "\n";
+	for (int n = 0; n < kOldMeters; ++n) {
+		const auto& o = oldMeter[n];
+		out << std::format("bOldMeter{0}Custom={1}\nfOldMeter{0}X={2:.1f}\nfOldMeter{0}Y={3:.1f}\nfOldMeter{0}Width={4:.1f}\nfOldMeter{0}Height={5:.1f}\n", n, o.custom ? 1 : 0, o.x, o.y,
+			o.width, o.height);
+		out << std::format("fOldMeter{0}Opacity={1:.0f}\niOldMeter{0}Color={2}\niOldMeter{0}Fill={3}\niOldMeter{0}HAnchor={4}\niOldMeter{0}VAnchor={5}\nfOldMeter{0}Rotation={6:.0f}\n", n,
+			o.opacity, o.color, o.fill, o.hAnchor, o.vAnchor, o.rotation);
+	}
 }
 
 void Settings::ResetHudLayout()
@@ -272,4 +357,114 @@ FrostfallLayout FrostfallLayout::Read()
 	f.barThickness = std::clamp(f.barThickness, 3.0f, 30.0f);
 	f.spacing = std::clamp(f.spacing, 2.0f, 40.0f);
 	return f;
+}
+
+std::filesystem::path Settings::PresetDir() { return std::filesystem::path("Data/SKSE/Plugins/LastSeed/Presets"); }
+
+bool Settings::PresetNameOk(const std::string& a_name)
+{
+	if (a_name.empty() || a_name.size() > 48 || a_name.front() == ' ' || a_name.back() == ' ' || a_name.back() == '.') {
+		return false;
+	}
+	if (a_name.find_first_of("/\\:*?\"<>|") != std::string::npos || a_name.find("..") != std::string::npos) {
+		return false;
+	}
+	for (unsigned char c : a_name) {
+		if (c < 32) {
+			return false;
+		}
+	}
+	return true;
+}
+
+std::vector<std::string> Settings::ListPresets()
+{
+	std::vector<std::string> names;
+	std::error_code          ec;
+	for (const auto& entry : std::filesystem::directory_iterator(PresetDir(), ec)) {
+		if (entry.is_regular_file(ec) && entry.path().extension() == ".ini") {
+			names.push_back(entry.path().stem().string());
+		}
+	}
+	std::sort(names.begin(), names.end());
+	return names;
+}
+
+bool Settings::SavePreset(const std::string& a_name) const
+{
+	if (!PresetNameOk(a_name)) {
+		return false;
+	}
+	std::ostringstream out;
+	out << "; Last Seed 2026 HUD preset. Load it from the HUD page (SKSE Menu Framework), or copy this file into another install's Presets folder.\n\n[HUD]\n";
+	WriteHud(out);
+	std::error_code ec;
+	std::filesystem::create_directories(PresetDir(), ec);
+	const auto path = PresetDir() / (a_name + ".ini");
+	auto       tmp = path;
+	tmp += ".tmp";
+	{
+		std::ofstream file(tmp, std::ios::trunc | std::ios::binary);
+		file << out.str();
+		file.flush();
+		if (!file) {
+			SKSE::log::error("Could not write the preset {}", tmp.string());
+			return false;
+		}
+	}
+	std::filesystem::rename(tmp, path, ec);
+	if (ec) {  // renaming over an existing file can fail on some setups: write it directly then
+		std::ofstream direct(path, std::ios::trunc | std::ios::binary);
+		direct << out.str();
+		direct.flush();
+		std::filesystem::remove(tmp, ec);
+		if (!direct) {
+			SKSE::log::error("Could not write the preset {}", path.string());
+			return false;
+		}
+	}
+	SKSE::log::info("Saved preset {}", path.string());
+	return true;
+}
+
+bool Settings::LoadPreset(const std::string& a_name)
+{
+	if (!PresetNameOk(a_name)) {
+		return false;
+	}
+	const auto      path = PresetDir() / (a_name + ".ini");
+	std::error_code ec;
+	if (!std::filesystem::exists(path, ec)) {
+		return false;
+	}
+	const Settings keep = *this;
+	LoadFrom(path, true);
+	autoStart = keep.autoStart;
+	SKSE::log::info("Loaded preset {}", path.string());
+	return true;
+}
+
+bool Settings::DeletePreset(const std::string& a_name)
+{
+	if (!PresetNameOk(a_name)) {
+		return false;
+	}
+	const auto      path = PresetDir() / (a_name + ".ini");
+	std::error_code ec;
+	if (!std::filesystem::exists(path, ec)) {
+		return false;
+	}
+	const auto bin = PresetDir() / "Deleted";
+	std::filesystem::create_directories(bin, ec);
+	auto target = bin / (a_name + ".ini");
+	for (int n = 2; std::filesystem::exists(target, ec); ++n) {
+		target = bin / (a_name + " (" + std::to_string(n) + ").ini");
+	}
+	std::filesystem::rename(path, target, ec);
+	if (ec) {
+		SKSE::log::error("Could not move the preset {} to {} ({})", path.string(), target.string(), ec.message());
+		return false;
+	}
+	SKSE::log::info("Moved preset {} to {}", path.string(), target.string());
+	return true;
 }

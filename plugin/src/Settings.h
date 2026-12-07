@@ -67,7 +67,39 @@ struct Settings
 	};
 	FreeBar freeBar[kBars] = { { 0.975f, 0.72f, 0, false }, { 0.945f, 0.72f, 0, false }, { 0.975f, 0.88f, 0, false }, { 0.945f, 0.88f, 0, false } };
 
+	// The original SkyUI meters (hunger, thirst, fatigue, vitality), edited from the HUD page when the bars are off. Position and size are in the 1280x720
+	// space of the SkyUI widgets; anchors: h 0 left / 1 right / 2 center, v 0 top / 1 bottom / 2 center; fill: 0 left / 1 right / 2 both. custom = the
+	// player has changed this meter, so these values (not the save's) are applied at start.
+	static constexpr int kOldMeters = 4;
+	struct OldMeter
+	{
+		bool  custom = false;
+		float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+		float opacity = 100.0f;  // percent, like the game global
+		int   color = 0xFFFFFF;
+		int   fill = 0, hAnchor = 0, vAnchor = 0;
+		float rotation = 0.0f;  // degrees; -90 / 90 stand the meter upright
+	};
+	OldMeter oldMeter[kOldMeters];
+	int      oldMeterDisplay[2] = { -1, -1 };  // display mode applied at start for hunger/thirst/fatigue and for vitality (0 never, 1 always, 2 contextual); -1 = leave the save's own
+
+	std::string skin{ "Default" };  // bar skin: a folder in Data/Interface/lastseed/Skins, or "Default" (the built-in look)
+	bool        skinColours = true;  // use the skin's colours (off: built-in colours with the skin's frame, shape and icons)
+	std::string language;    // "" or "auto" = follow the game; otherwise the name of a file in lang/ ("german"); kept in the main INI
+	std::string autoPreset;  // name of the HUD preset loaded automatically whenever a game is loaded (empty = none); kept in the main INI, never in a preset
+
 	static constexpr int kVersion = 1;
+
+	// Named presets: the whole HUD setup (everything the HUD page changes) kept as a small INI under Data/SKSE/Plugins/LastSeed/Presets, to load again
+	// later, on another character or after a new game, or to hand to someone else. Deleting a preset moves it to Presets/Deleted.
+	static std::filesystem::path     PresetDir();
+	static bool                      PresetNameOk(const std::string& a_name);
+	static std::vector<std::string>  ListPresets();
+	bool                             SavePreset(const std::string& a_name) const;
+	bool                             LoadPreset(const std::string& a_name);
+	static bool                      DeletePreset(const std::string& a_name);
+	void                             LoadFrom(const std::filesystem::path& a_path, bool a_isPreset = false);
+	void                             WriteHud(std::ostream& a_out) const;
 
 	static Settings& Get();
 	void Load();

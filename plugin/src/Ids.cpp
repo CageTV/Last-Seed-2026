@@ -41,7 +41,7 @@ namespace ids
 			}
 			static std::atomic<bool> warned{ false };
 			if (!warned.exchange(true)) {
-				SKSE::log::error("{}: no light-plugin id known for {:06X} (further misses are not logged)", a_plugin, local);
+				SKSE::log::info("{}: {:06X} is not renumbered in the light-plugin build, used as is (further such ids are not logged)", a_plugin, local);
 			}
 			return a_local;
 		}

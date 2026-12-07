@@ -72,7 +72,40 @@ for n, srcs in CHANGED.items():
     for where, p in srcs.items():
         assert os.path.isfile(p), f"missing {where} {n}: {p}"
 shared = [n for n in shared if n not in CHANGED]
+
+# 1.4.5: files that did not exist in 1.0.0 and go to both builds: the four sample bar skins and the language template (zip path -> source file)
+EXTRA = {}
+for root, _, fs in os.walk(os.path.join(HERE, "release-contents", "Interface", "lastseed", "Skins")):
+    for f in fs:
+        src = os.path.join(root, f)
+        EXTRA["Interface/lastseed/Skins/" + os.path.relpath(src, os.path.join(HERE, "release-contents", "Interface", "lastseed", "Skins")).replace(os.sep, "/")] = src
+EXTRA["SKSE/Plugins/LastSeed/lang/_template.json"] = os.path.join(HERE, "release-contents", "SKSE", "Plugins", "LastSeed", "lang", "_template.json")
+for n, p_ in EXTRA.items():
+    assert os.path.isfile(p_), f"missing extra {n}: {p_}"
+    assert n not in A, n
+# Community translations: lang-src/community/<language>.json, each an optional "Menu language" choice (machine translations: the description says so)
+COMM = os.path.join(HERE, "lang-src", "community")
+LANGS = sorted(f[:-5] for f in os.listdir(COMM) if f.endswith(".json")) if os.path.isdir(COMM) else []
 esl_only = sorted(B - A)
+
+LANGSTEP = ""
+if LANGS:
+    _plugins = "".join(
+        f'''
+            <plugin name="{l.capitalize()}">
+              <description>Menu translation ({l}), machine-made and not yet reviewed by a native speaker. The menu follows the language the game runs in. Needs the {l} font switched on in SKSEMenuFramework.ini, under [Fonts].</description>
+              <files><folder source="lang-{l}" destination="" priority="0"/></files>
+              <typeDescriptor><type name="Optional"/></typeDescriptor>
+            </plugin>''' for l in LANGS)
+    LANGSTEP = f'''
+    <installStep name="Menu language">
+      <optionalFileGroups order="Explicit">
+        <group name="Menu language (optional)" type="SelectAny">
+          <plugins order="Explicit">{_plugins}
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>'''
 
 config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
   <moduleName>Last Seed 2026</moduleName>
@@ -121,7 +154,7 @@ config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:n
           </plugins>
         </group>
       </optionalFileGroups>
-    </installStep>
+    </installStep>{LANGSTEP}
   </installSteps>
   <conditionalFileInstalls>
     <patterns>
@@ -154,7 +187,7 @@ xml.dom.minidom.parseString(info)
 rr = reg.read("README.txt").decode("utf-8")
 er = esl.read("README.txt").decode("utf-8")
 esl_note = er.split("\n", 1)[1].strip()
-readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL, then which LastSeed.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). New in 1.4.4: the vendor stock script no longer logs three Papyrus errors every update (the Arnleif & Sons chest was never bound in Last Seed 5.3, so the update tried to use a missing chest); a vendor chest that another mod removes or moves is skipped quietly. Works with an existing save. New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
+readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL, then which LastSeed.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). New in 1.4.5: bar skins (HUD page > Skin): four are included (Frosted Glass, Segments, Ember, Slim and Framed; a skin sets the colours, frame, shape and icons of the bars and can restyle the original meters; copy a folder in Data/Interface/lastseed/Skins and edit its skin.ini to make your own); you can save the whole HUD setup as a named preset and have one load automatically whenever a game is loaded; with the bars off, the original SkyUI meters can be placed, sized, rotated, recoloured and dragged with the mouse; and the menu has a language option (Overview page; the game's language by default) with nine optional translations in the installer: German, French, Spanish, Italian, Polish, Russian, Czech, Japanese and Simplified Chinese (machine translations that need review by native speakers; Russian, Japanese, Chinese, Polish and Czech need the matching font switched on in SKSEMenuFramework.ini, under [Fonts]). Works with an existing save. New in 1.4.4: the vendor stock script no longer logs three Papyrus errors every update (the Arnleif & Sons chest was never bound in Last Seed 5.3, so the update tried to use a missing chest); a vendor chest that another mod removes or moves is skipped quietly. Works with an existing save. New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
           "then the ESL build's README (differences only matter if you pick ESL).\n\n" + rr.split("\n", 1)[1].strip() +
           "\n\n\n=== ESL BUILD ===\n\n" + esl_note + "\n")
 
@@ -176,6 +209,10 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for n, srcs in CHANGED.items():
         for where, p in srcs.items():
             z.write(p, f"{where}/{n}")
+    for n, p in EXTRA.items():
+        z.write(p, "common/" + n)
+    for l in LANGS:
+        z.write(os.path.join(COMM, l + ".json"), f"lang-{l}/SKSE/Plugins/LastSeed/lang/{l}.json")
 # verify: what each choice installs equals the published zips, apart from the DLL and the changed scripts (which must be the files listed)
 chk = zipfile.ZipFile(out)
 for name, src, pre in (("regular", reg, "regular/"), ("esl", esl, "esl/")):
@@ -187,6 +224,8 @@ for name, src, pre in (("regular", reg, "regular/"), ("esl", esl, "esl/")):
         p = srcs.get("common") or srcs.get(name)
         if p:
             want[n] = open(p, "rb").read()
+    for n, p in EXTRA.items():
+        want[n] = open(p, "rb").read()
     assert got == want, (name, sorted(set(got) ^ set(want)), sorted(k for k in got.keys() & want.keys() if got[k] != want[k]))
 print(f"wrote {out}: {len(shared)} shared, {len(esl_only) + 1} ESL, 1 regular plugin, {len(CHANGED)} changed scripts; both builds verified against 1.0.0 "
       f"apart from the DLL and those scripts; {os.path.getsize(out) // 1024} KB")

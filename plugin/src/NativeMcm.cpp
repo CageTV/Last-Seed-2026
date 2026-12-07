@@ -15,6 +15,7 @@
 #include "McmTable.h"
 
 #include "SKSEMenuFramework.h"
+#include "LangUi.h"
 
 namespace NativeMcm
 {
@@ -239,7 +240,7 @@ namespace NativeMcm
 			switch (a_e.kind) {
 			case mcm::Kind::Header:
 				Spacing();
-				SeparatorText(a_e.label);
+				SeparatorText(Lang::T(a_e.label));
 				break;
 			case mcm::Kind::Column:
 				Spacing();
@@ -248,7 +249,7 @@ namespace NativeMcm
 			case mcm::Kind::Toggle:
 				if (auto* g = Global(a_e.formId)) {
 					bool on = static_cast<int>(g->value) == 2;
-					if (Checkbox(a_e.label, &on)) {
+					if (Checkbox(Lang::T(a_e.label), &on)) {
 						Changed(a_e, g, on ? 2.0f : 1.0f, on ? 2 : 1);
 					}
 				}
@@ -256,7 +257,7 @@ namespace NativeMcm
 			case mcm::Kind::Slider:
 				if (auto* g = Global(a_e.formId)) {
 					float v = g->value;
-					if (SliderFloat(a_e.label, &v, a_e.min, a_e.max, Format(a_e.format))) {
+					if (SliderFloat(Lang::T(a_e.label), &v, a_e.min, a_e.max, Format(a_e.format))) {
 						if (a_e.step > 0.0f) {
 							v = a_e.min + std::round((v - a_e.min) / a_e.step) * a_e.step;
 						}
@@ -280,7 +281,7 @@ namespace NativeMcm
 						}
 					}
 					if (Hotkeys::CapturingSlot() == slot) {
-						if (Button("Press a key...  (Esc cancels, Delete clears)")) {
+						if (Button(Lang::T("Press a key...  (Esc cancels, Delete clears)"))) {
 							Hotkeys::CancelCapture();
 						}
 					} else {
@@ -290,13 +291,13 @@ namespace NativeMcm
 						}
 					}
 					SameLine();
-					Text("%s", a_e.label);
+					Text("%s", Lang::T(a_e.label));
 				}
 				break;
 			case mcm::Kind::Menu:
 				if (auto* g = Global(a_e.formId)) {
 					int index = std::clamp(static_cast<int>(g->value) - a_e.menuBase, 0, std::max(0, a_e.optionCount - 1));
-					if (Combo(a_e.label, &index, a_e.options, a_e.optionCount)) {
+					if (Lang::ComboT(Lang::T(a_e.label), &index, a_e.options, a_e.optionCount)) {
 						const int stored = index + a_e.menuBase;
 						Changed(a_e, g, static_cast<float>(stored), stored);
 					}
@@ -319,18 +320,18 @@ namespace NativeMcm
 				confirm = 0;
 			}
 			Spacing();
-			SeparatorText("Provisioning Skill");
+			SeparatorText(Lang::T("Provisioning Skill"));
 			if (confirm == 1) {
-				TextWrapped("Are you sure you want to refund all earned Provisioning skill points so you can reallocate them?");
-				if (Button("Yes, respec my perks")) {
+				TextWrapped(Lang::T("Are you sure you want to refund all earned Provisioning skill points so you can reallocate them?"));
+				if (Button(Lang::T("Yes, respec my perks"))) {
 					CallQuest(kSkillTreeQuest, "_Seed_SkillTreeHandler", "RefundSkillPoints");
 					confirm = 0;
 				}
 				SameLine();
-				if (Button("Cancel")) {
+				if (Button(Lang::T("Cancel"))) {
 					confirm = 0;
 				}
-			} else if (Button("Respec Perks")) {
+			} else if (Button(Lang::T("Respec Perks"))) {
 				confirm = 1;
 				confirmTimer = 10.0f;
 			}
@@ -338,19 +339,19 @@ namespace NativeMcm
 			if (auto* g = Global(kPerkPointsTotal)) {
 				total = g->value;
 			}
-			TextWrapped("Restore Skill Progress: reclaim Provisioning skill progress lost to a clean save or a mod uninstall. This replaces your current progress.");
+			TextWrapped(Lang::T("Restore Skill Progress: reclaim Provisioning skill progress lost to a clean save or a mod uninstall. This replaces your current progress."));
 			restore = std::clamp(restore, 0.0f, std::max(total, 0.0f));
-			SliderFloat("Skill points to restore", &restore, 0.0f, std::max(total, 1.0f), "%.0f");
+			SliderFloat(Lang::T("Skill points to restore"), &restore, 0.0f, std::max(total, 1.0f), "%.0f");
 			if (confirm == 2) {
-				if (Button("Yes, restore these skill points")) {
+				if (Button(Lang::T("Yes, restore these skill points"))) {
 					CallQuest(kSkillTreeQuest, "_Seed_SkillTreeHandler", "restorePerkPoints", static_cast<std::int32_t>(restore));
 					confirm = 0;
 				}
 				SameLine();
-				if (Button("Cancel##restore")) {
+				if (Button(Lang::T("Cancel##restore"))) {
 					confirm = 0;
 				}
-			} else if (Button("Restore skill progress")) {
+			} else if (Button(Lang::T("Restore skill progress"))) {
 				confirm = 2;
 				confirmTimer = 10.0f;
 			}
@@ -360,7 +361,7 @@ namespace NativeMcm
 	void DrawProfiles()
 	{
 		if (!Game::Ready() || !Game::IsRunning()) {
-			TextDisabled("Last Seed is not running. Start it from the Overview page first.");
+			TextDisabled(Lang::T("Last Seed is not running. Start it from the Overview page first."));
 			return;
 		}
 		BeginSession();
@@ -392,29 +393,29 @@ namespace NativeMcm
 			items[i] = names[i].c_str();
 		}
 
-		SeparatorText("Settings Profiles");
+		SeparatorText(Lang::T("Settings Profiles"));
 		const int activeIndex = std::clamp(static_cast<int>(current->value), 1, 10) - 1;
 		int       choice = activeIndex;
-		if (Combo("Current profile", &choice, items, 10) && choice != activeIndex) {
+		if (Lang::ComboT(Lang::T("Current profile"), &choice, items, 10) && choice != activeIndex) {
 			pendingSwitch = choice + 1;
 			confirmTimer = 10.0f;
 		}
 		if (pendingSwitch > 0) {
-			TextWrapped("Load the selected profile? Your current settings are replaced by that profile's.");
-			if (Button("Yes, load it")) {
+			TextWrapped(Lang::T("Load the selected profile? Your current settings are replaced by that profile's."));
+			if (Button(Lang::T("Yes, load it"))) {
 				CallQuest(kMcmQuest, "_Seed_SkyUIConfigPanelScript", "SwitchToProfile", static_cast<std::int32_t>(pendingSwitch));
 				changed = true;
 				pendingSwitch = 0;
 			}
 			SameLine();
-			if (Button("Cancel##switch")) {
+			if (Button(Lang::T("Cancel##switch"))) {
 				pendingSwitch = 0;
 			}
 		}
 
 		Spacing();
 		bool automatic = static_cast<int>(autoSave->value) == 2;
-		if (Checkbox("Automatic profile save / load", &automatic)) {
+		if (Checkbox(Lang::T("Automatic profile save / load"), &automatic)) {
 			autoSave->value = automatic ? 2.0f : 1.0f;
 			JsonSetInt(std::string(kConfigPath) + "common", "auto_load", automatic ? 2 : 1);
 			JsonSave(std::string(kConfigPath) + "common");
@@ -422,17 +423,16 @@ namespace NativeMcm
 				CallQuest(kMcmQuest, "_Seed_SkyUIConfigPanelScript", "SaveAllSettings", static_cast<std::int32_t>(current->value));  // write every setting to the profile now
 			}
 		}
-		TextWrapped(
-			"A profile stores all of Last Seed's settings in a file. With automatic save / load on, each change is saved to the current profile, and "
+		TextWrapped(Lang::T("A profile stores all of Last Seed's settings in a file. With automatic save / load on, each change is saved to the current profile, and "
 			"loading a game, switching characters or starting a new game picks the profile up again. There are 10 profile slots. The files are in "
-			"Data/SKSE/Plugins/LastSeedData/ (common.json and profile*.json); with Mod Organizer 2 they end up in your Overwrite folder.");
+			"Data/SKSE/Plugins/LastSeedData/ (common.json and profile*.json); with Mod Organizer 2 they end up in your Overwrite folder."));
 
 		if (automatic) {
 			Spacing();
-			SeparatorText("This profile");
+			SeparatorText(Lang::T("This profile"));
 			InputText("##rename", renameBuffer, sizeof(renameBuffer));
 			SameLine();
-			if (Button("Rename profile")) {
+			if (Button(Lang::T("Rename profile"))) {
 				if (renameBuffer[0] != '\0') {
 					const std::string path = std::string(kConfigPath) + "profile" + std::to_string(static_cast<int>(current->value));
 					JsonSetString(path, "profile_name", renameBuffer);
@@ -442,8 +442,8 @@ namespace NativeMcm
 				}
 			}
 			if (askDefault) {
-				TextWrapped("Are you sure you want to restore all settings on your current profile to their default values?");
-				if (Button("Yes, restore the defaults")) {
+				TextWrapped(Lang::T("Are you sure you want to restore all settings on your current profile to their default values?"));
+				if (Button(Lang::T("Yes, restore the defaults"))) {
 					const auto profile = static_cast<std::int32_t>(current->value);
 					CallQuest(kMcmQuest, "_Seed_SkyUIConfigPanelScript", "GenerateDefaultProfile", profile);
 					CallQuest(kMcmQuest, "_Seed_SkyUIConfigPanelScript", "SwitchToProfile", profile);
@@ -451,10 +451,10 @@ namespace NativeMcm
 					askDefault = false;
 				}
 				SameLine();
-				if (Button("Cancel##default")) {
+				if (Button(Lang::T("Cancel##default"))) {
 					askDefault = false;
 				}
-			} else if (Button("Default current profile")) {
+			} else if (Button(Lang::T("Default current profile"))) {
 				askDefault = true;
 				confirmTimer = 10.0f;
 			}
@@ -472,10 +472,10 @@ namespace NativeMcm
 
 		Spacing();
 		Separator();
-		Text("Presets");
+		Text(Lang::T("Presets"));
 		if (preset) {
 			int index = std::clamp(static_cast<int>(preset->value) - 1, 0, static_cast<int>(std::size(mcm::kOverview_PresetsGameplay)) - 1);
-			if (Combo("Gameplay preset", &index, mcm::kOverview_PresetsGameplay, static_cast<int>(std::size(mcm::kOverview_PresetsGameplay)))) {
+			if (Lang::ComboT(Lang::T("Gameplay preset"), &index, mcm::kOverview_PresetsGameplay, static_cast<int>(std::size(mcm::kOverview_PresetsGameplay)))) {
 				preset->value = static_cast<float>(index + 1);
 				changed = true;
 				pendingProfile["gameplayPreset"] = index + 1;
@@ -486,7 +486,7 @@ namespace NativeMcm
 
 		Spacing();
 		Separator();
-		Text("Location");
+		Text(Lang::T("Location"));
 		hazardTimer -= GetIO()->DeltaTime;
 		if (hazardTimer <= 0.0f) {
 			hazardTimer = 2.0f;
@@ -501,11 +501,11 @@ namespace NativeMcm
 		auto* safe = dh ? dh->LookupForm<RE::BGSListForm>(ids::Ls(kSafeLocations), "LastSeed.esp") : nullptr;
 		if (location && safe && hazard - 1 > 1) {
 			bool marked = safe->HasForm(location);
-			if (Checkbox("Mark this location as safe", &marked)) {
+			if (Checkbox(Lang::T("Mark this location as safe"), &marked)) {
 				SetSafeLocation(location, marked);
 			}
 		} else {
-			TextDisabled("This location cannot be marked as safe.");
+			TextDisabled(Lang::T("This location cannot be marked as safe."));
 		}
 	}
 
@@ -515,7 +515,7 @@ namespace NativeMcm
 			return;
 		}
 		if (!Game::Ready() || !Game::IsRunning()) {
-			TextDisabled("Last Seed is not running. Start it from the Overview page first.");
+			TextDisabled(Lang::T("Last Seed is not running. Start it from the Overview page first."));
 			return;
 		}
 		BeginSession();
@@ -526,7 +526,7 @@ namespace NativeMcm
 		if (std::string_view(page.title) == "Other") {
 			DrawProvisioning();
 			Spacing();
-			TextWrapped("Click a hotkey button, then press the key. Escape cancels, Delete clears it.");
+			TextWrapped(Lang::T("Click a hotkey button, then press the key. Escape cancels, Delete clears it."));
 		}
 	}
 

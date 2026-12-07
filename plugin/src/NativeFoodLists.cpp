@@ -11,6 +11,7 @@
 #include "McmTable.h"
 
 #include "SKSEMenuFramework.h"
+#include "LangUi.h"
 
 namespace NativeFoodLists
 {
@@ -106,7 +107,7 @@ namespace NativeFoodLists
 	void Draw()
 	{
 		if (!Game::Ready() || !Game::IsRunning()) {
-			TextDisabled("Last Seed is not running. Start it from the Overview page first.");
+			TextDisabled(Lang::T("Last Seed is not running. Start it from the Overview page first."));
 			return;
 		}
 		static int                 listIndex = 0;
@@ -117,12 +118,12 @@ namespace NativeFoodLists
 		static std::vector<RE::TESForm*> members;
 		static float               refreshTimer = 0.0f;
 
-		SeparatorText("Food and drink lists");
+		SeparatorText(Lang::T("Food and drink lists"));
 		const char* labels[kCategoryCount];
 		for (int i = 0; i < kCategoryCount; ++i) {
 			labels[i] = mcm::kFoodLists[i].label;
 		}
-		if (Combo("List", &listIndex, labels, kCategoryCount) || lastList != listIndex) {
+		if (Lang::ComboT(Lang::T("List"), &listIndex, labels, kCategoryCount) || lastList != listIndex) {
 			lastList = listIndex;
 			members = Members(List(listIndex));
 			selected = 0;
@@ -133,7 +134,7 @@ namespace NativeFoodLists
 			refreshTimer = 1.0f;
 			members = Members(List(listIndex));
 		}
-		InputText("Search", filter, sizeof(filter));
+		InputText(Lang::T("Search"), filter, sizeof(filter));
 
 		std::string needle = filter;
 		std::ranges::transform(needle, needle.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -163,14 +164,14 @@ namespace NativeFoodLists
 
 		auto* food = selected ? RE::TESForm::LookupByID(selected) : nullptr;
 		if (!food) {
-			TextDisabled("Pick a food to see its properties.");
+			TextDisabled(Lang::T("Pick a food to see its properties."));
 			return;
 		}
 
 		Spacing();
 		SeparatorText(food->GetName());
-		Text("Source mod: %s", ModName(food));
-		Text("On these lists:");
+		Text(Lang::T("Source mod: %s"), ModName(food));
+		Text(Lang::T("On these lists:"));
 		for (int i = 0; i < static_cast<int>(std::size(mcm::kFoodLists)); ++i) {
 			if (OnList(i, food)) {
 				BulletText("%s", mcm::kFoodLists[i].label);
@@ -184,10 +185,10 @@ namespace NativeFoodLists
 		Spacing();
 		const bool system = OnList(kIdxSystem, food);
 		BeginDisabled(system);
-		Checkbox("Edit this item", &editing);
+		Checkbox(Lang::T("Edit this item"), &editing);
 		EndDisabled();
 		if (system) {
-			TextDisabled("This is one of Last Seed's own items and cannot be edited.");
+			TextDisabled(Lang::T("This is one of Last Seed's own items and cannot be edited."));
 			return;
 		}
 		if (!editing) {
@@ -196,7 +197,7 @@ namespace NativeFoodLists
 
 		// Category: which list the food is on. Same calls as the SkyUI menu's list dropdown.
 		int category = std::max(0, FirstMembership(food, 0, kCategoryCount));
-		if (Combo("Category", &category, labels, kCategoryCount)) {
+		if (Lang::ComboT(Lang::T("Category"), &category, labels, kCategoryCount)) {
 			CallSeedUtil("ClearFoodType", potion);
 			if (category == 20) {
 				CallSeedUtil("SetAsNotFood", potion, true);
@@ -210,12 +211,12 @@ namespace NativeFoodLists
 		const int type = FirstMembership(food, 0, 19) + 1;  // 1..17 food, 18 alcohol, 19 non alcoholic drink; 0 = none of these
 		if (type > 0 && type < 18) {
 			int hunger = std::max(0, FirstMembership(food, kIdxHungerFirst, 4));
-			if (Combo("Hunger restored", &hunger, mcm::kFood_HungerMenu, 4)) {
+			if (Lang::ComboT(Lang::T("Hunger restored"), &hunger, mcm::kFood_HungerMenu, 4)) {
 				CallSeedUtil("clearFoodRestoreAmount", potion);
 				CallSeedUtil("setFoodRestoreAmount", potion, static_cast<std::int32_t>(hunger + 1));
 			}
 			bool preserved = OnList(kIdxPreserved, food);
-			if (Checkbox("Preserved (does not spoil)", &preserved)) {
+			if (Checkbox(Lang::T("Preserved (does not spoil)"), &preserved)) {
 				CallSeedUtil("SetFoodPreserved", potion, preserved);
 				if (!preserved) {
 					CallSeedUtil("SetFoodSalted", potion, false);
@@ -223,17 +224,17 @@ namespace NativeFoodLists
 			}
 			BeginDisabled(!OnList(kIdxPreserved, food));
 			bool salted = OnList(kIdxSalted, food);
-			if (Checkbox("Salted", &salted)) {
+			if (Checkbox(Lang::T("Salted"), &salted)) {
 				CallSeedUtil("SetFoodSalted", potion, salted);
 			}
 			EndDisabled();
 		}
 		if (type == kTypeAlcohol) {
 			int alcohol = std::max(0, FirstMembership(food, kIdxAlcoholFirst, 5));
-			if (Combo("Alcohol type", &alcohol, mcm::kFood_AlcoholMenu, 5)) {
+			if (Lang::ComboT(Lang::T("Alcohol type"), &alcohol, mcm::kFood_AlcoholMenu, 5)) {
 				SetAlcoholType(potion, alcohol + 1);
 			}
 		}
-		TextWrapped("Portions (food that turns into several smaller items) can still be edited in Last Seed's SkyUI menu for now.");
+		TextWrapped(Lang::T("Portions (food that turns into several smaller items) can still be edited in Last Seed's SkyUI menu for now."));
 	}
 }

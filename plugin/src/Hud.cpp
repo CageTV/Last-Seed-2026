@@ -9,21 +9,32 @@
 #include "Freshness.h"
 #include "NativeMcm.h"
 #include "Game.h"
+#include "OldMeters.h"
 #include "Settings.h"
 
 #include "SKSEMenuFramework.h"
 #include "BarKit.h"
+#include "Skins.h"
 
 namespace Hud
 {
+	unsigned& SkinGeneration()
+	{
+		static unsigned generation = 0;
+		return generation;
+	}
+
 	namespace
 	{
 		using namespace ImGuiMCP;
 		using namespace BarKit;
 
 		int   previewFrames = 0;
+		std::atomic<bool> gameLoaded{ false };
 		float saveTimer = -1.0f;
 		float oldMetersTimer = -1.0f;
+		float oldMeterDelay = -1.0f;      // seconds until the player's original-meter layout is re-applied after Last Seed started (-1 = not counting)
+		float oldMeterPushTimer = 0.0f;
 		int   freshPreviewFrames = 0;
 		float groupAlpha = 1.0f;
 		int   editTarget = -1;  // see Hud::EditTarget
@@ -72,29 +83,44 @@ namespace Hud
 		// White glyphs on transparent PNGs (Interface/lastseed/icons, drawn by tools/make_icons.py), tinted here.
 		enum Icon { kHunger, kThirst, kFatigue, kVitality, kIconCount };
 
+		// The skin in use, read again when the player picks another or presses Refresh on the page.
+		Skins::Skin& CurrentSkin()
+		{
+			static Skins::Skin skin;
+			static std::string loaded = "\n";  // never a real name
+			static unsigned    generation = 0;
+			const auto&        s = Settings::Get();
+			if (loaded != s.skin || generation != Hud::SkinGeneration()) {
+				loaded = s.skin;
+				generation = Hud::SkinGeneration();
+				skin = Skins::Resolve(s.skin);
+				SKSE::log::info("Bar skin: {}{}", skin.name, skin.folder.empty() ? " (built in)" : "");
+			}
+			return skin;
+		}
+
 		ImTextureID IconTexture(Icon a_icon)
 		{
-			static constexpr const char* paths[kIconCount] = {
-				"Data\\Interface\\lastseed\\icons\\hunger.png",
-				"Data\\Interface\\lastseed\\icons\\thirst.png",
-				"Data\\Interface\\lastseed\\icons\\fatigue.png",
-				"Data\\Interface\\lastseed\\icons\\vitality.png",
-			};
-			static ImTextureID textures[kIconCount] = {};
-			static bool        loaded = false;
-			if (!loaded) {
-				loaded = true;
+			static constexpr const char* files[kIconCount] = { "hunger.png", "thirst.png", "fatigue.png", "vitality.png" };
+			static ImTextureID           textures[kIconCount] = {};
+			static std::string           loadedFor = "\n";
+			static unsigned              generation = 0;
+			const auto&                  skin = CurrentSkin();
+			if (loadedFor != skin.folder || generation != Hud::SkinGeneration()) {
+				loadedFor = skin.folder;
+				generation = Hud::SkinGeneration();
 				for (int i = 0; i < kIconCount; ++i) {
-					textures[i] = SKSEMenuFramework::LoadTexture(paths[i]);
+					const auto path = skin.IconPath(files[i]);
+					textures[i] = SKSEMenuFramework::LoadTexture(path.c_str());
 					if (!textures[i]) {
-						SKSE::log::warn("HUD icon not found: {}", paths[i]);
+						SKSE::log::warn("HUD icon not found: {}", path);
 					}
 				}
 			}
 			return textures[a_icon];
 		}
 
-		void IconFor(ImDrawList* a_dl, Icon a_icon, const Bar& a_b, float a_k, float a_alpha) { DrawIconFor(a_dl, IconTexture(a_icon), a_b, a_k, a_alpha); }
+		void IconFor(ImDrawList* a_dl, Icon a_icon, const Bar& a_b, float a_k, float a_alpha) { DrawIconFor(a_dl, IconTexture(a_icon), a_b, a_k, a_alpha, CurrentSkin().iconTint); }
 
 		bool HudHiddenByGame()
 		{
@@ -202,7 +228,10 @@ namespace Hud
 			}
 
 			// Last Seed's own meter colours, a little brighter so they read on the dark track
-			const Rgb   hungerCol{ 221, 70, 130 }, thirstCol{ 156, 204, 101 }, fatigueCol{ 80, 160, 220 }, vitalityCol{ 253, 216, 53 };
+			const Skins::Skin  builtIn;
+			const Skins::Skin& skin = s.skinColours ? CurrentSkin() : builtIn;
+			const Style        st = CurrentSkin().style;
+			const Rgb          hungerCol = skin.hunger, thirstCol = skin.thirst, fatigueCol = skin.fatigue, vitalityCol = skin.vitality;
 			const float pulseT = static_cast<float>(ImGuiMCP::GetTime()) * 5.0f;
 			auto        pulse = [&](float a_need) { return a_need >= 0.83f ? 0.75f + 0.25f * std::sin(pulseT) : 1.0f; };  // value >= 100: starving etc.
 
@@ -213,19 +242,19 @@ namespace Hud
 			};
 
 			if (s.showHunger) {
-				DrawBar(a_dl, slots[0], hungerT.shown, hungerCol, alpha * pulse(nHunger));
+				DrawBar(a_dl, slots[0], hungerT.shown, hungerCol, alpha * pulse(nHunger), st);
 				iconAt(0, kHunger);
 			}
 			if (s.showThirst) {
-				DrawBar(a_dl, slots[1], thirstT.shown, thirstCol, alpha * pulse(nThirst));
+				DrawBar(a_dl, slots[1], thirstT.shown, thirstCol, alpha * pulse(nThirst), st);
 				iconAt(1, kThirst);
 			}
 			if (s.showFatigue) {
-				DrawBar(a_dl, slots[2], fatigueT.shown, fatigueCol, alpha * pulse(nFatigue));
+				DrawBar(a_dl, slots[2], fatigueT.shown, fatigueCol, alpha * pulse(nFatigue), st);
 				iconAt(2, kFatigue);
 			}
 			if (s.showVitality) {
-				DrawBar(a_dl, slots[3], vitalityT.shown, vitalityCol, alpha);
+				DrawBar(a_dl, slots[3], vitalityT.shown, vitalityCol, alpha, st);
 				iconAt(3, kVitality);
 			}
 
@@ -249,6 +278,82 @@ namespace Hud
 					}
 				} else {
 					dragBar = -1;
+				}
+			} else {
+				dragBar = -1;
+			}
+		}
+
+		void DrawOldMeterGhosts(ImDrawList* a_dl, float a_dt)
+		{
+			auto&       s = Settings::Get();
+			const auto* io = GetIO();
+			const float W = io->DisplaySize.x;
+			const float H = io->DisplaySize.y;
+			const float sc = H / 720.0f;
+			const float ox = (W - 1280.0f * sc) * 0.5f;
+			Bar         bars[Settings::kOldMeters];
+			static float logTimer = 0.0f;
+			logTimer -= a_dt;
+			const bool logNow = logTimer <= 0.0f;
+			if (logNow) {
+				logTimer = 3.0f;
+			}
+			OldMeters::RequestMeasure();
+			for (int i = 0; i < Settings::kOldMeters; ++i) {
+				OldMeters::Pull(i);
+				const auto& o = s.oldMeter[i];
+				const auto  real = OldMeters::Measured(i);
+				float       x, y, w, h;
+				if (real.ok) {
+					// where the widget really is (measured in the game's UI), plus what a drag moved it since the last push
+					x = (real.x0 + (o.x - real.pushedX)) * sc + ox;
+					y = (real.y0 + (o.y - real.pushedY)) * sc;
+					w = std::max(real.x1 - real.x0, 4.0f) * sc;
+					h = std::max(real.y1 - real.y0, 4.0f) * sc;
+					if (logNow) {
+						SKSE::log::info("Original meter {}: measured {:.1f},{:.1f} to {:.1f},{:.1f}; set x={:.1f} y={:.1f} w={:.1f} h={:.1f} anchor {}/{} fill {}", i, real.x0, real.y0,
+							real.x1, real.y1, o.x, o.y, o.width, o.height, o.hAnchor, o.vAnchor, o.fill);
+					}
+				} else {
+					w = std::max(std::abs(o.width), 4.0f) * sc;
+					h = std::max(std::abs(o.height), 4.0f) * sc;
+					x = o.x * sc + ox;
+					y = o.y * sc;
+					if (o.hAnchor == 1) {
+						x -= w;
+					} else if (o.hAnchor == 2) {
+						x -= w * 0.5f;
+					}
+					if (o.vAnchor == 1) {
+						y -= h;
+					} else if (o.vAnchor == 2) {
+						y -= h * 0.5f;
+					}
+				}
+				bars[i] = { x, y, w, h, true, o.fill == 1 };
+				const Rgb c{ static_cast<float>((o.color >> 16) & 0xFF), static_cast<float>((o.color >> 8) & 0xFF), static_cast<float>(o.color & 0xFF) };
+				DrawBar(a_dl, bars[i], 0.6f, c, std::max(o.opacity / 100.0f, 0.3f));
+			}
+
+			const int target = editTarget - 10;
+			if (target >= 0 && target < Settings::kOldMeters) {
+				float dx = 0, dy = 0;
+				const int moved = HandleDrag(a_dl, bars, Settings::kOldMeters, dragBar, W, H, dx, dy, target);
+				if (moved >= 0) {
+					auto& o = s.oldMeter[moved];
+					o.x = std::clamp(o.x + dx * W / sc, -500.0f, 1800.0f);
+					o.y = std::clamp(o.y + dy * H / sc, -500.0f, 1220.0f);
+					o.custom = true;
+					MarkSettingsDirty();
+					oldMeterPushTimer -= a_dt;
+					if (oldMeterPushTimer <= 0.0f) {  // move the real widget while dragging, but not every frame
+						oldMeterPushTimer = 0.25f;
+						OldMeters::Push(moved);
+					}
+				} else if (oldMeterPushTimer > 0.0f) {
+					oldMeterPushTimer = 0.0f;
+					OldMeters::Push(target);  // drag ended: place the widget exactly
 				}
 			} else {
 				dragBar = -1;
@@ -306,6 +411,25 @@ namespace Hud
 
 	void MarkSettingsDirty() { saveTimer = 0.6f; }
 
+	void ApplyPreset()
+	{
+		auto& s = Settings::Get();
+		++SkinGeneration();
+		for (int m = 0; m < OldMeters::kCount; ++m) {
+			if (s.oldMeter[m].custom) {
+				OldMeters::Push(m);
+			}
+		}
+		for (int g = 0; g < 2; ++g) {
+			if (s.oldMeterDisplay[g] >= 0) {
+				OldMeters::SetDisplayMode(g, s.oldMeterDisplay[g]);
+			}
+		}
+		MarkOldMetersDirty();
+	}
+
+	void OnGameLoaded() { gameLoaded = true; }
+
 	void MarkOldMetersDirty() { oldMetersTimer = 0.6f; }
 
 	void MarkFreshnessPreview() { freshPreviewFrames = 2; }
@@ -357,12 +481,14 @@ namespace Hud
 			lastStartupFinished = finished;
 			if (finished == 2) {
 				Game::RefreshOldMeters();  // a save that is already running: hide the old SkyUI meters
+				oldMeterDelay = 8.0f;
 			}
 		} else if (finished != lastStartupFinished) {
 			lastStartupFinished = finished;
 			if (finished == 2) {
 				ShowStartupLogo();
 				Game::RefreshOldMeters();
+				oldMeterDelay = 8.0f;
 			}
 		}
 		// Switching the bars on or off in the settings page: hide or bring back the old meters right away.
@@ -372,6 +498,20 @@ namespace Hud
 			Game::RefreshOldMeters();
 		}
 		lastHudEnabled = hudEnabled;
+		if (oldMeterDelay >= 0.0f) {  // the SkyUI widgets need a moment after start-up before they can be moved
+			oldMeterDelay -= dt;
+			if (oldMeterDelay < 0.0f) {
+				OldMeters::PushCustomised();
+			}
+		}
+		if (gameLoaded.exchange(false)) {
+			auto& st = Settings::Get();
+			if (!st.autoPreset.empty() && st.LoadPreset(st.autoPreset)) {
+				ApplyPreset();
+			}
+			oldMeterDelay = 8.0f;
+		}
+		OldMeters::KeepRotation(dt);
 		DrawLogo(dl, dt);
 
 		// Bars appear with the logo, once Last Seed's start-up has finished (not while it is still checking mods). The settings page shows
@@ -382,6 +522,8 @@ namespace Hud
 		}
 		if (Settings::Get().hudEnabled) {
 			DrawBars(dl, dt, preview, !running);
+		} else if (preview) {
+			DrawOldMeterGhosts(dl, dt);
 		}
 	}
 }

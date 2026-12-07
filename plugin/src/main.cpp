@@ -15,6 +15,7 @@
 #include "Hotkeys.h"
 #include "HunterbornIds.h"
 #include "Menu.h"
+#include "OldMeters.h"
 #include "Settings.h"
 #include "Spoilage.h"
 
@@ -36,6 +37,8 @@ namespace
 
 	// ---------- Papyrus: LastSeedNative ----------
 	// True while the HUD bars are drawn, so Last Seed's own SkyUI meters can step aside (hooked up in a later phase).
+	void SetOldMeterWidgetRoot(RE::StaticFunctionTag*, std::int32_t a_meter, RE::BSFixedString a_root) { OldMeters::SetRoot(a_meter, a_root.c_str()); }
+
 	bool HudBarsActive(RE::StaticFunctionTag*)
 	{
 		return Menu::Registered() && Settings::Get().hudEnabled;
@@ -77,6 +80,7 @@ namespace
 	{
 		a_vm->RegisterFunction("ModFormId", "LastSeedNative", ModFormId);
 		a_vm->RegisterFunction("HudBarsActive", "LastSeedNative", HudBarsActive);
+		a_vm->RegisterFunction("SetOldMeterWidgetRoot", "LastSeedNative", SetOldMeterWidgetRoot);
 		a_vm->RegisterFunction("AutoStartEnabled", "LastSeedNative", AutoStartEnabled);
 		a_vm->RegisterFunction("AskWineBottle", "LastSeedNative", AskWineBottle);
 		a_vm->RegisterFunction("JailPenalty", "LastSeedNative", JailPenalty);
@@ -94,6 +98,7 @@ namespace
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			Game::Init();
+			OldMeters::Init();
 			Spoilage::Init();
 			Spoilage::Begin();
 			Compat::Apply();
@@ -103,6 +108,7 @@ namespace
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
 			Hotkeys::OnGameLoaded();
+			Hud::OnGameLoaded();
 			FoodAuto::OnGameLoaded();
 			std::thread([]() {
 				std::this_thread::sleep_for(std::chrono::seconds(20));
@@ -119,7 +125,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLog();
-	SKSE::log::info("LastSeed.dll 1.4.2, game {}", REL::Module::get().version().string());
+	SKSE::log::info("LastSeed.dll 1.4.5, game {}", REL::Module::get().version().string());
 	Settings::Get().Load();
 	Spoilage::Register();
 	SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);

@@ -36,3 +36,8 @@ namespace compat
 	template <class T>
 	inline T* Ptr(T* a_ptr) { return a_ptr; }
 }
+
+// Windows (built with UNICODE) turns AddForm into AddFormW, which RE::BGSListForm does not have
+#ifdef AddForm
+#undef AddForm
+#endif

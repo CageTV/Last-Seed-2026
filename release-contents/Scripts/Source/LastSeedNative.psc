@@ -50,3 +50,47 @@ function SendMeterEvent(string asEvent, bool abWithFlag = false) global
 		ModEvent.Send(handle)
 	endif
 endFunction
+
+; Reports the SkyUI widget path of an original meter (0 hunger, 1 thirst, 2 fatigue, 3 vitality), so the HUD page can measure where it really is.
+function SetOldMeterWidgetRoot(int aiMeter, string asRoot) global native
+
+; Applies a meter's layout from LastSeed.dll's HUD page to the SkyUI widget (the DLL has already written the numbers into the meter's globals).
+function ApplyOldMeter(int aiMeter, int aiFillDirection, int aiHAnchor, int aiVAnchor, float afX, float afY, float afHeight, float afWidth, int aiColor) global
+	CommonMeterInterfaceHandler handler = None
+	if aiMeter == 0
+		handler = SeedUtil.GetHungerMeterHandler() as CommonMeterInterfaceHandler
+	elseif aiMeter == 1
+		handler = SeedUtil.GetThirstMeterHandler() as CommonMeterInterfaceHandler
+	elseif aiMeter == 2
+		handler = SeedUtil.GetFatigueMeterHandler() as CommonMeterInterfaceHandler
+	elseif aiMeter == 3
+		handler = SeedUtil.GetVitalityMeterHandler() as CommonMeterInterfaceHandler
+	endif
+	if !handler || !handler.Meter
+		debug.trace("[Last Seed] ApplyOldMeter " + aiMeter + ": no meter handler or widget")
+		return
+	endif
+	string[] fills = new string[3]
+	fills[0] = "Left"
+	fills[1] = "Right"
+	fills[2] = "Both"
+	string[] hAnchors = new string[3]
+	hAnchors[0] = "Left"
+	hAnchors[1] = "Right"
+	hAnchors[2] = "Center"
+	string[] vAnchors = new string[3]
+	vAnchors[0] = "Top"
+	vAnchors[1] = "Bottom"
+	vAnchors[2] = "Center"
+	Common_SKI_MeterWidget meter = handler.Meter
+	meter.FillDirection = fills[aiFillDirection]
+	meter.HAnchor = hAnchors[aiHAnchor]
+	meter.VAnchor = vAnchors[aiVAnchor]
+	meter.X = afX
+	meter.Y = afY
+	meter.Height = afHeight
+	meter.Width = afWidth
+	SetOldMeterWidgetRoot(aiMeter, meter.WidgetRoot)
+	handler.SetMeterColors(aiColor, -1)
+	handler.ForceMeterDisplay()
+endFunction
