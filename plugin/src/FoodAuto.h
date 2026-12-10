@@ -17,5 +17,6 @@
 namespace FoodAuto
 {
 	Compat::Entry Apply();  // after data is loaded
+	void MarkNotFood(RE::AlchemyItem* a_item);  // put an item on Last Seed's Not Food list now and after every load (Last Seed then never asks about it)
 	void OnGameLoaded();    // after a save is loaded or a new game starts: the Not Food list comes back from the save, so the tokens are put on it again
 }

@@ -418,6 +418,17 @@ namespace FoodAuto
 		return entry;
 	}
 
+	void MarkNotFood(RE::AlchemyItem* a_item)
+	{
+		if (!a_item) {
+			return;
+		}
+		tokens.push_back(a_item);
+		if (auto* notFood = LsList(kIdxNotFood); notFood && !notFood->HasForm(a_item)) {
+			notFood->AddForm(a_item);
+		}
+	}
+
 	void OnGameLoaded()
 	{
 		auto* notFood = LsList(kIdxNotFood);

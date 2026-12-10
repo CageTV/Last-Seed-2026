@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # LastSeed.dll - the SKSE plugin behind Last Seed 2026's HUD bars and SKSE Menu Framework page.
-project(LastSeed VERSION 1.4.5 LANGUAGES CXX)
+project(LastSeed VERSION 1.4.20 LANGUAGES CXX)
 
 find_package(CommonLibSSE CONFIG REQUIRED)
 
@@ -25,6 +25,8 @@ add_commonlibsse_plugin(${PROJECT_NAME} NAME "LastSeed" AUTHOR "CageTV" SOURCES
     src/Classifier.cpp
     src/FoodAuto.cpp
     src/HunterbornIds.cpp
+    src/Water.cpp
+    src/AerSkins.cpp
 )
 
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)

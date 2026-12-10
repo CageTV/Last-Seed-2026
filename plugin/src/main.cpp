@@ -17,6 +17,8 @@
 #include "Menu.h"
 #include "OldMeters.h"
 #include "Settings.h"
+#include "Water.h"
+#include "AerSkins.h"
 #include "Spoilage.h"
 
 namespace
@@ -59,6 +61,65 @@ namespace
 		return Settings::Get().askWineBottle;
 	}
 
+	// ---- waterskins (Water.cpp) ----
+	bool EnhancedWater(RE::StaticFunctionTag*) { return Settings::Get().enhancedWater; }
+	bool KneelToFill(RE::StaticFunctionTag*) { return Settings::Get().enhancedWater && Settings::Get().kneelToFill; }
+	float KneelSeconds(RE::StaticFunctionTag*) { return Settings::Get().kneelSeconds; }
+	void  HandSkin(RE::StaticFunctionTag*, bool a_show) { SKSE::GetTaskInterface()->AddTask([a_show]() { Water::HandSkin(a_show); }); }
+
+	// Plays an idle on the player. Papyrus' PlayIdle and Debug.SendAnimationEvent do nothing visible for the player here (tested in game), so this
+	// asks the player's AI process directly (what the console's playidle does); the console command itself is the fallback.
+	void PlayIdleConsole(RE::StaticFunctionTag*, RE::BSFixedString a_idle)
+	{
+		std::string name = a_idle.c_str() ? a_idle.c_str() : "";
+		if (name.empty() || name.find_first_of(" ;\"") != std::string::npos) {
+			return;
+		}
+		SKSE::GetTaskInterface()->AddTask([name]() {
+			auto* pc = RE::PlayerCharacter::GetSingleton();
+			if (!pc) {
+				return;
+			}
+			RE::FormID id = name == "IdleBlessingKneelEnter" ? 0xF11EE : name == "IdleBlessingKneelExit" ? 0xF11EF : 0;
+			if (id) {
+				auto* idle = RE::TESForm::LookupByID<RE::TESIdleForm>(id);
+				auto* proc = pc->GetActorRuntimeData().currentProcess;
+				if (idle && proc) {
+					const bool ok = proc->PlayIdle(pc, idle, nullptr);
+					SKSE::log::info("[Kneel] {} -> process PlayIdle {}", name, ok);
+					if (ok) {
+						return;
+					}
+					// refused: send the idle's own animation event (the graph plays it whatever the AI process thinks), then the console command as well
+					const bool sent = pc->NotifyAnimationGraph(idle->animEventName);
+					SKSE::log::info("[Kneel] {} -> animation event '{}' {}", name, idle->animEventName.c_str(), sent);
+					if (sent) {
+						return;
+					}
+				}
+				SKSE::log::warn("[Kneel] {}: idle {} process {}", name, idle != nullptr, proc != nullptr);
+			}
+			if (name == "ResetRoot") {
+				pc->NotifyAnimationGraph("IdleForceDefaultState");
+				SKSE::log::info("[Kneel] reset");
+				return;
+			}
+			const auto factory = RE::IFormFactory::GetConcreteFormFactoryByType<RE::Script>();
+			if (!factory) {
+				return;
+			}
+			if (auto* script = static_cast<RE::Script*>(factory->Create())) {
+				script->SetCommand("player.playidle " + name);
+				script->CompileAndRun(pc);
+				delete script;
+				SKSE::log::info("[Kneel] {} -> console command", name);
+			}
+		});
+	}
+	std::int32_t InnRefillFee(RE::StaticFunctionTag*) { return Settings::Get().innRefillFee; }
+	std::int32_t InnWaterskinPrice(RE::StaticFunctionTag*) { return Settings::Get().innWaterskinPrice; }
+	std::int32_t WaterKind(RE::StaticFunctionTag*) { return Water::Kind(); }
+
 	bool NativeSpoilage(RE::StaticFunctionTag*)
 	{
 		return Spoilage::Active();
@@ -85,6 +146,14 @@ namespace
 		a_vm->RegisterFunction("AskWineBottle", "LastSeedNative", AskWineBottle);
 		a_vm->RegisterFunction("JailPenalty", "LastSeedNative", JailPenalty);
 		a_vm->RegisterFunction("NativeSpoilage", "LastSeedNative", NativeSpoilage);
+		a_vm->RegisterFunction("EnhancedWater", "LastSeedNative", EnhancedWater);
+		a_vm->RegisterFunction("KneelToFill", "LastSeedNative", KneelToFill);
+		a_vm->RegisterFunction("KneelSeconds", "LastSeedNative", KneelSeconds);
+		a_vm->RegisterFunction("HandSkin", "LastSeedNative", HandSkin);
+		a_vm->RegisterFunction("PlayIdleConsole", "LastSeedNative", PlayIdleConsole);
+		a_vm->RegisterFunction("InnRefillFee", "LastSeedNative", InnRefillFee);
+		a_vm->RegisterFunction("InnWaterskinPrice", "LastSeedNative", InnWaterskinPrice);
+		a_vm->RegisterFunction("WaterKind", "LastSeedNative", WaterKind);
 		a_vm->RegisterFunction("NativeWorldSpoilage", "LastSeedNative", NativeWorldSpoilage);
 		return true;
 	}
@@ -102,6 +171,8 @@ namespace
 			Spoilage::Init();
 			Spoilage::Begin();
 			Compat::Apply();
+			AerSkins::Init();
+			Water::ApplyBoilRule();
 			Hotkeys::Init();
 			AutoStart::Begin();
 			break;
@@ -110,6 +181,7 @@ namespace
 			Hotkeys::OnGameLoaded();
 			Hud::OnGameLoaded();
 			FoodAuto::OnGameLoaded();
+			AerSkins::OnGameLoaded();
 			std::thread([]() {
 				std::this_thread::sleep_for(std::chrono::seconds(20));
 				DiseaseWidget::LogActiveDiseases();
@@ -125,7 +197,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLog();
-	SKSE::log::info("LastSeed.dll 1.4.5, game {}", REL::Module::get().version().string());
+	SKSE::log::info("LastSeed.dll 1.4.20, game {}", REL::Module::get().version().string());
 	Settings::Get().Load();
 	Spoilage::Register();
 	SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);

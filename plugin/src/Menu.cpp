@@ -16,6 +16,7 @@
 #include "NativeFoodLists.h"
 #include "Settings.h"
 #include "Spoilage.h"
+#include "Water.h"
 
 #include "SKSEMenuFramework.h"
 #include "LangUi.h"
@@ -799,6 +800,62 @@ namespace Menu
 			}
 		}
 
+		void __stdcall RenderWater()
+		{
+			auto& s = Settings::Get();
+			if (Checkbox(Lang::T("Enhanced waterskins"), &s.enhancedWater)) {
+				s.Save();
+			}
+			TextWrapped(Lang::T("On: the water you fill from decides its quality (lakes, rivers and creeks are clean, swamp and marsh water is murky and must be boiled, "
+				"the sea is salt, lava and blood cannot be used), you kneel down to fill or drink, and innkeepers charge by what you carry. "
+				"Off: Last Seed's original rules apply unchanged (turn it off when another mod handles water)."));
+			BeginDisabled(!s.enhancedWater);
+			if (Checkbox(Lang::T("Kneel down to fill a waterskin or drink, then stand up"), &s.kneelToFill)) {
+				s.Save();
+			}
+			if (Checkbox(Lang::T("Turn Animated Eating Redux's waterskins into Last Seed's when I get them"), &s.convertAerSkins)) {
+				s.Save();
+			}
+			if (Checkbox(Lang::T("Show a waterskin in the left hand while filling"), &s.handSkin)) {
+				s.Save();
+			}
+			if (Checkbox(Lang::T("Boiling: only a full skin, one skin for one result (applies at the next launch)"), &s.boilFullOnly)) {
+				s.Save();
+			}
+			TextDisabled(Lang::T("Their empty skin becomes Last Seed's empty skin (equip it at the water); the others become clean skins. Takes effect for skins you get from now on."));
+			if (SliderFloat(Lang::T("Seconds spent kneeling"), &s.kneelSeconds, 0.5f, 6.0f, "%.1f")) {
+				s.Save();
+			}
+			Spacing();
+			Text(Lang::T("Waterskin in the hand: position and angle"));
+			bool handChanged = false;
+			handChanged |= SliderFloat(Lang::T("Position X"), &s.handSkinX, -30.0f, 30.0f, "%.1f");
+			handChanged |= SliderFloat(Lang::T("Position Y"), &s.handSkinY, -30.0f, 30.0f, "%.1f");
+			handChanged |= SliderFloat(Lang::T("Position Z"), &s.handSkinZ, -30.0f, 30.0f, "%.1f");
+			handChanged |= SliderFloat(Lang::T("Rotate X (degrees)"), &s.handSkinRX, -180.0f, 180.0f, "%.0f");
+			handChanged |= SliderFloat(Lang::T("Rotate Y (degrees)"), &s.handSkinRY, -180.0f, 180.0f, "%.0f");
+			handChanged |= SliderFloat(Lang::T("Rotate Z (degrees)"), &s.handSkinRZ, -180.0f, 180.0f, "%.0f");
+			handChanged |= SliderFloat(Lang::T("Size"), &s.handSkinScale, 0.3f, 2.0f, "%.2f");
+			if (handChanged) {
+				s.Save();
+			}
+			if (Button(Lang::T("Show it in my hand for 10 seconds (close this menu to look)"))) {
+				Water::PreviewHandSkin();
+			}
+			Spacing();
+			Text(Lang::T("Innkeepers"));
+			if (SliderInt(Lang::T("Refill what I carry (gold)"), &s.innRefillFee, 0, 100)) {
+				s.Save();
+			}
+			if (SliderInt(Lang::T("New full waterskin when I carry nothing to refill (gold)"), &s.innWaterskinPrice, 0, 300)) {
+				s.Save();
+			}
+			TextDisabled(Lang::T("Refilling covers every empty or part-full waterskin and empty bottle in your inventory and Provisions container."));
+			EndDisabled();
+			Spacing();
+			TextDisabled(Lang::T("Water that is not recognised counts as clean. LastSeed.log names the water record each time you fill. Extra water types go in Data/SKSE/Plugins/LastSeedWater.ini."));
+		}
+
 		void __stdcall RenderGameplaySettings() { NativeMcm::DrawPage(0); }
 		void __stdcall RenderNeedsSettings() { NativeMcm::DrawPage(1); }
 		void __stdcall RenderVitalitySettings() { NativeMcm::DrawPage(2); }
@@ -824,6 +881,7 @@ namespace Menu
 		SKSEMenuFramework::AddSectionItem("Overview", RenderOverview);
 		SKSEMenuFramework::AddSectionItem("HUD", RenderHud);
 		SKSEMenuFramework::AddSectionItem("Spoilage", RenderSpoilage);
+		SKSEMenuFramework::AddSectionItem("Water", RenderWater);
 		SKSEMenuFramework::AddSectionItem("Gameplay Settings", RenderGameplaySettings);
 		SKSEMenuFramework::AddSectionItem("Primary Needs", RenderNeedsSettings);
 		SKSEMenuFramework::AddSectionItem("Vitality", RenderVitalitySettings);

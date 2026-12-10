@@ -13,6 +13,15 @@ bool function AskWineBottle() global native
 bool function JailPenalty() global native
 bool function NativeSpoilage() global native
 bool function NativeWorldSpoilage() global native
+; Enhanced waterskins (Water page): quality by source, kneeling, inn prices. WaterKind: 1 clean, 2 murky, 3 not usable.
+bool function EnhancedWater() global native
+bool function KneelToFill() global native
+float function KneelSeconds() global native
+function HandSkin(bool abShow) global native
+function PlayIdleConsole(string asIdleEditorId) global native
+int function InnRefillFee() global native
+int function InnWaterskinPrice() global native
+int function WaterKind() global native
 ; The record number to pass to Game.GetFormFromFile for a record of another mod (Hunterborn's ESL edition renumbers its records; every other id passes through).
 int function ModFormId(int aiFormID, string asPlugin) global native
 

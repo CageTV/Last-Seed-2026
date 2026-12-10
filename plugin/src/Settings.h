@@ -28,6 +28,17 @@ struct Settings
 	bool  autoStart = true;          // start Last Seed on its own the first time the player is outside and in control
 	bool  jailPenalty = true;        // Chesko's original: after serving jail time every need jumps to level 4 (off: the time served costs nothing)
 	bool  askWineBottle = true;     // picking up an empty wine bottle asks whether to clean it for water (Last Seed's original question)
+	bool  enhancedWater = true;     // waterskins: quality follows the source (lake and river clean, swamp murky, sea salt) and the inn prices below; off = Last Seed's original water rules (for other water mods)
+	bool  boilFullOnly = true;      // cooking pot: only a full skin can be boiled (one skin, one result)
+	bool  convertAerSkins = true;   // Animated Eating Redux's waterskins become Last Seed's the moment you get them (needs enhancedWater)
+	bool  kneelToFill = true;       // kneel down to fill or drink at the water, then stand up (needs enhancedWater)
+	bool  handSkin = true;          // a waterskin in the left hand while kneeling to fill
+	float handSkinX = 6.1f, handSkinY = -1.9f, handSkinZ = 11.3f;     // offset from the hand bone (game units), tuned in game
+	float handSkinRX = 99.0f, handSkinRY = -180.0f, handSkinRZ = -41.0f;  // rotation (degrees), tuned in game
+	float handSkinScale = 1.0f;
+	float kneelSeconds = 2.0f;      // how long the player stays down
+	int   innRefillFee = 5;         // gold for an innkeeper to refill the empty skins and bottles you carry
+	int   innWaterskinPrice = 25;   // gold for a new full waterskin of clean water when you carry nothing to refill
 
 	// [HUD]
 	bool  hudEnabled = true;
