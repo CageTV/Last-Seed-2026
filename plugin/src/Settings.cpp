@@ -105,6 +105,7 @@ void Settings::LoadFrom(const std::filesystem::path& a_path, bool a_isPreset)
 	GetInt(kv, "iinnrefillfee", innRefillFee);
 	GetInt(kv, "iinnwaterskinprice", innWaterskinPrice);
 	GetBool(kv, "bjailpenalty", jailPenalty);
+	GetBool(kv, "bcarriagemeal", carriageMeal);
 	GetBool(kv, "bnativespoilage", nativeSpoilage);
 	GetBool(kv, "bworldspoilage", worldSpoilage);
 	GetBool(kv, "bfreshnessbar", freshnessBar);
@@ -251,6 +252,7 @@ void Settings::Save() const
 	out << "iInnRefillFee=" << innRefillFee << "\n";
 	out << "iInnWaterskinPrice=" << innWaterskinPrice << "\n";
 	out << "bJailPenalty=" << (jailPenalty ? 1 : 0) << "\n";
+	out << "bCarriageMeal=" << (carriageMeal ? 1 : 0) << "\n";
 	out << "bWaitForFrostfall=" << (waitForFrostfall ? 1 : 0) << "\n";
 	out << "bNativeSpoilage=" << (nativeSpoilage ? 1 : 0) << "\n";
 	out << "bWorldSpoilage=" << (worldSpoilage ? 1 : 0) << "\n";

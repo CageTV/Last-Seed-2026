@@ -11,6 +11,7 @@ bool function HudBarsActive() global native
 bool function AutoStartEnabled() global native
 bool function AskWineBottle() global native
 bool function JailPenalty() global native
+bool function CarriageMeal() global native
 bool function NativeSpoilage() global native
 bool function NativeWorldSpoilage() global native
 ; Enhanced waterskins (Water page): quality by source, kneeling, inn prices. WaterKind: 1 clean, 2 murky, 3 not usable.

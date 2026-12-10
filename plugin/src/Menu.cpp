@@ -128,6 +128,10 @@ namespace Menu
 				settings.Save();
 			}
 			TextDisabled(Lang::T("Off: the days served in jail do not raise hunger, thirst, fatigue or vitality loss."));
+			if (Checkbox(Lang::T("Eat and drink after a carriage ride, from your own food, to make up for the trip"), &settings.carriageMeal)) {
+				settings.Save();
+			}
+			TextDisabled(Lang::T("You eat and drink until hunger and thirst are back where they were before the ride, or until your food runs out (then the rest of the jump stays)."));
 
 			Spacing();
 			Separator();

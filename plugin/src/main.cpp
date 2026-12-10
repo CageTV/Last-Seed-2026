@@ -56,6 +56,11 @@ namespace
 		return Settings::Get().jailPenalty;
 	}
 
+	bool CarriageMeal(RE::StaticFunctionTag*)
+	{
+		return Settings::Get().carriageMeal;
+	}
+
 	bool AskWineBottle(RE::StaticFunctionTag*)
 	{
 		return Settings::Get().askWineBottle;
@@ -145,6 +150,7 @@ namespace
 		a_vm->RegisterFunction("AutoStartEnabled", "LastSeedNative", AutoStartEnabled);
 		a_vm->RegisterFunction("AskWineBottle", "LastSeedNative", AskWineBottle);
 		a_vm->RegisterFunction("JailPenalty", "LastSeedNative", JailPenalty);
+		a_vm->RegisterFunction("CarriageMeal", "LastSeedNative", CarriageMeal);
 		a_vm->RegisterFunction("NativeSpoilage", "LastSeedNative", NativeSpoilage);
 		a_vm->RegisterFunction("EnhancedWater", "LastSeedNative", EnhancedWater);
 		a_vm->RegisterFunction("KneelToFill", "LastSeedNative", KneelToFill);
@@ -197,7 +203,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLog();
-	SKSE::log::info("LastSeed.dll 1.4.20, game {}", REL::Module::get().version().string());
+	SKSE::log::info("LastSeed.dll 1.4.21, game {}", REL::Module::get().version().string());
 	Settings::Get().Load();
 	Spoilage::Register();
 	SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);

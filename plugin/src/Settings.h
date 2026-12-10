@@ -27,6 +27,7 @@ struct Settings
 	bool  nativeSpoilage = true;     // food spoilage runs in LastSeed.dll instead of Last Seed's Papyrus trackers
 	bool  autoStart = true;          // start Last Seed on its own the first time the player is outside and in control
 	bool  jailPenalty = true;        // Chesko's original: after serving jail time every need jumps to level 4 (off: the time served costs nothing)
+	bool  carriageMeal = true;      // after a carriage ride you eat and drink from your food to make up for the ride (up to the level you had before)
 	bool  askWineBottle = true;     // picking up an empty wine bottle asks whether to clean it for water (Last Seed's original question)
 	bool  enhancedWater = true;     // waterskins: quality follows the source (lake and river clean, swamp murky, sea salt) and the inn prices below; off = Last Seed's original water rules (for other water mods)
 	bool  boilFullOnly = true;      // cooking pot: only a full skin can be boiled (one skin, one result)
