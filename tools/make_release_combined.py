@@ -1,8 +1,8 @@
 """Builds ONE FOMOD installer for Last Seed 2026 that covers the regular and the ESL build, with a second choice for the SKSE library the DLL is built on
 (release/Last Seed 2026 <version>.zip).
 
-Step 1 picks Regular or ESL (LastSeed.esp differs, and the ESL build adds six rebuilt scripts). Step 2 picks the DLL: "new" (alandtse's
-CommonLibSSE-NG, Skyrim 1.6.1170 and newer) or "older" (CharmedBaryon's, Skyrim VR and 1.6.1130 and older). The logo, icons and the nine scripts
+Step 1 picks Regular or ESL (LastSeed.esp differs, and the ESL build adds six rebuilt scripts). The DLL is always the "new" one (alandtse's
+CommonLibSSE-NG, Skyrim 1.6.1170 and newer; from 1.4.22 there is no "older" DLL). The logo, icons and the nine scripts
 that are identical are installed always. Everything except the DLL and the scripts in CHANGED is taken from the published 1.0.0 regular and ESL zips,
 so it is byte-identical.
 Usage: python tools/make_release_combined.py [version]
@@ -17,8 +17,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = os.path.join(HERE, "release")
 version = sys.argv[1] if len(sys.argv) > 1 else "1.1.0"
 DLL_NAME = "SKSE/Plugins/LastSeed.dll"
-DLLS = {"new": os.path.join(HERE, "..", "ng-build", "build", "release", "out", "LastSeed", "LastSeed.dll"),
-        "older": os.path.join(HERE, "plugin", "build", "release", "LastSeed.dll")}
+DLLS = {"new": os.path.join(HERE, "..", "ng-build", "build", "release", "out", "LastSeed", "LastSeed.dll")}  # 1.4.22: only the new DLL ships
 for k, d in DLLS.items():
     assert os.path.isfile(d), f"missing {k} DLL: {d}"
 NEW_VER = "1.6.1170.0"
@@ -63,6 +62,14 @@ CHANGED = {
     # (094377 in Skyrim.esm, no Last Seed FormIDs in the script: the same in both builds)
     "Scripts/_Seed_VendorStock.pex": {"common": os.path.join(RC, "_Seed_VendorStock.pex")},
     "Scripts/Source/_Seed_VendorStock.psc": {"common": os.path.join(RC, "Source", "_Seed_VendorStock.psc")},
+    # 1.4.6-1.4.22: waterskins by water source, kneel, inn refill, carriage meal: three override scripts (new files, no hard-coded FormIDs: the same in both builds).
+    # LastSeedNative (above) has the new natives.
+    "Scripts/_Seed_WaterHandler.pex": {"common": os.path.join(RC, "_Seed_WaterHandler.pex")},
+    "Scripts/Source/_Seed_WaterHandler.psc": {"common": os.path.join(RC, "Source", "_Seed_WaterHandler.psc")},
+    "Scripts/_Seed_DialogHandler.pex": {"common": os.path.join(RC, "_Seed_DialogHandler.pex")},
+    "Scripts/Source/_Seed_DialogHandler.psc": {"common": os.path.join(RC, "Source", "_Seed_DialogHandler.psc")},
+    "Scripts/_Seed_ActivatorHandler.pex": {"common": os.path.join(RC, "_Seed_ActivatorHandler.pex")},
+    "Scripts/Source/_Seed_ActivatorHandler.psc": {"common": os.path.join(RC, "Source", "_Seed_ActivatorHandler.psc")},
 }
 # 1.4.4: the plugins are no longer the 1.0.0 ones (the vendor quest's ArnleifChest property is bound). Regular: release-contents; ESL: tools/esl_build.py's output.
 PLUGINS = {"regular": os.path.join(HERE, "release-contents", "LastSeed.esp"), "esl": os.path.join(EW, "esp", "LastSeed.esp")}
@@ -111,6 +118,7 @@ config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:n
   <moduleName>Last Seed 2026</moduleName>
   <requiredInstallFiles>
     <folder source="common" destination=""/>
+    <folder source="new" destination=""/>
     <file source="README.txt" destination="Last Seed 2026 README.txt"/>
     <file source="LICENSE.txt" destination="Last Seed 2026 LICENSE.txt"/>
   </requiredInstallFiles>
@@ -133,28 +141,7 @@ config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:n
         </group>
       </optionalFileGroups>
     </installStep>
-    <installStep name="Game version">
-      <optionalFileGroups order="Explicit">
-        <group name="Which LastSeed.dll do you want?" type="SelectExactlyOne">
-          <plugins order="Explicit">
-            <plugin name="Skyrim 1.6.1170 and newer (SE / AE)">
-              <description>The new build. Works on Skyrim SE/AE 1.6.1170 and on every later version, including 1.7.x. Pre-selected when the installer sees a game version of 1.6.1170 or newer.</description>
-              <conditionFlags><flag name="dll">new</flag></conditionFlags>
-              <typeDescriptor><dependencyType><defaultType name="Optional"/><patterns>
-                <pattern><dependencies><gameDependency version="{NEW_VER}"/></dependencies><type name="Recommended"/></pattern>
-              </patterns></dependencyType></typeDescriptor>
-            </plugin>
-            <plugin name="Skyrim VR, or 1.6.1130 and older">
-              <description>The older build, for Skyrim VR and for SE/AE 1.6.1130 and older. Pre-selected when the installer sees an older game version or Skyrim VR. On 1.6.1170 either build works.</description>
-              <conditionFlags><flag name="dll">older</flag></conditionFlags>
-              <typeDescriptor><dependencyType><defaultType name="Recommended"/><patterns>
-                <pattern><dependencies><gameDependency version="{NEW_VER}"/></dependencies><type name="Optional"/></pattern>
-              </patterns></dependencyType></typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
-      </optionalFileGroups>
-    </installStep>{LANGSTEP}
+{LANGSTEP}
   </installSteps>
   <conditionalFileInstalls>
     <patterns>
@@ -166,28 +153,20 @@ config = f"""<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:n
         <dependencies><flagDependency flag="build" value="esl"/></dependencies>
         <files><folder source="esl" destination=""/></files>
       </pattern>
-      <pattern>
-        <dependencies><flagDependency flag="dll" value="new"/></dependencies>
-        <files><folder source="new" destination=""/></files>
-      </pattern>
-      <pattern>
-        <dependencies><flagDependency flag="dll" value="older"/></dependencies>
-        <files><folder source="older" destination=""/></files>
-      </pattern>
     </patterns>
   </conditionalFileInstalls>
 </config>
 """
 info = (f"<fomod><Name>Last Seed 2026</Name><Author>CageTV (Last Seed by Chesko and Aytrus)</Author><Version>{version}</Version>"
         "<Website>https://github.com/CageTV/Last-Seed-2026</Website>"
-        "<Description>Last Seed 2026, regular and ESL, with a choice of LastSeed.dll for your game version, in one installer.</Description></fomod>\n")
+        "<Description>Last Seed 2026, regular and ESL, with LastSeed.dll for Skyrim 1.6.1170 and newer, in one installer.</Description></fomod>\n")
 xml.dom.minidom.parseString(config)
 xml.dom.minidom.parseString(info)
 
 rr = reg.read("README.txt").decode("utf-8")
 er = esl.read("README.txt").decode("utf-8")
 esl_note = er.split("\n", 1)[1].strip()
-readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL, then which LastSeed.dll (new: Skyrim 1.6.1170 and newer; older: Skyrim VR or 1.6.1130 and older; both work on 1.6.1170). New in 1.4.5: bar skins (HUD page > Skin): four are included (Frosted Glass, Segments, Ember, Slim and Framed; a skin sets the colours, frame, shape and icons of the bars and can restyle the original meters; copy a folder in Data/Interface/lastseed/Skins and edit its skin.ini to make your own); you can save the whole HUD setup as a named preset and have one load automatically whenever a game is loaded; with the bars off, the original SkyUI meters can be placed, sized, rotated, recoloured and dragged with the mouse; and the menu has a language option (Overview page; the game's language by default) with nine optional translations in the installer: German, French, Spanish, Italian, Polish, Russian, Czech, Japanese and Simplified Chinese (machine translations that need review by native speakers; Russian, Japanese, Chinese, Polish and Czech need the matching font switched on in SKSEMenuFramework.ini, under [Fonts]). Works with an existing save. New in 1.4.4: the vendor stock script no longer logs three Papyrus errors every update (the Arnleif & Sons chest was never bound in Last Seed 5.3, so the update tried to use a missing chest); a vendor chest that another mod removes or moves is skipped quietly. Works with an existing save. New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
+readme = (f"Last Seed 2026 {version}\n\nOne installer for both builds: it asks Regular or ESL. LastSeed.dll is the build for Skyrim SE/AE 1.6.1170 and newer, including 1.7.x; this version no longer includes the older DLL for Skyrim VR and 1.6.1130 and older, so on those versions keep Last Seed 2026 1.4.5. New in 1.4.22:waterskins follow the water you fill them at (SKSE Menu Framework > Last Seed > Water): a lake or river gives clean water, a swamp or marsh murky water and the sea salt water; murky and salt water can be boiled clean in a cooking pot (one full skin, one result); you kneel down to fill or drink and stand up again, with the skin in your hand; innkeepers refill the empty skins and bottles you carry for a small fee, or sell you a full clean one; Animated Eating Redux waterskins turn into Last Seed's own (each part can be switched off on the Water page); after a carriage ride you eat and drink from your provisions until hunger and thirst are back where they were before the ride, or the food runs out (switch: Overview page). Works with an existing save; LastSeed.esp is unchanged. The texts of the new settings are in English in every menu language. New in 1.4.5: bar skins (HUD page > Skin): four are included (Frosted Glass, Segments, Ember, Slim and Framed; a skin sets the colours, frame, shape and icons of the bars and can restyle the original meters; copy a folder in Data/Interface/lastseed/Skins and edit its skin.ini to make your own); you can save the whole HUD setup as a named preset and have one load automatically whenever a game is loaded; with the bars off, the original SkyUI meters can be placed, sized, rotated, recoloured and dragged with the mouse; and the menu has a language option (Overview page; the game's language by default) with nine optional translations in the installer: German, French, Spanish, Italian, Polish, Russian, Czech, Japanese and Simplified Chinese (machine translations that need review by native speakers; Russian, Japanese, Chinese, Polish and Czech need the matching font switched on in SKSEMenuFramework.ini, under [Fonts]). Works with an existing save. New in 1.4.4: the vendor stock script no longer logs three Papyrus errors every update (the Arnleif & Sons chest was never bound in Last Seed 5.3, so the update tried to use a missing chest); a vendor chest that another mod removes or moves is skipped quietly. Works with an existing save. New in 1.4.1: with Hunterborn 2026's ESL edition of Hunterborn.esp, the ESL build finds Hunterborn's foods (LastSeedNative.ModFormId translates the record numbers its food list uses; nothing changes with the regular Hunterborn.esp). New in 1.4.0: the original SkyUI meters have their own settings again (display mode and opacity, on the HUD page) so they can be hidden for good; the prison penalty (every need jumps to level 4 on release) and the empty wine bottle question can each be switched off (Overview page); the freshness bar can be moved with the mouse (Food Spoilage page); more foods are recognised without asking: one-word fish names, raw fish from fishing mods, Hunterborn and Heartland dishes, and items that are not food (salt, sugar, seasoning, creature parts, buff and token items). New in 1.2.0: foods of other mods that Last Seed does not know are classified automatically when the game starts, instead of asking you about each one (switch: Compatibility on the settings page); items that only look like food (CACO's hunger-status tokens) are marked as not food; CACO's food is imported without the Add Now / Add Later question; a Campfire tent or a bedroll by the fire counts as a safe place to sleep. New in 1.1.2: support for Disease Widget - SKSE (when its DLL is installed, Last Seed adds its diseases and their stages to the widget's list, so they get the right icons). New in 1.1.1: an Interface Settings page (Focus and other notifications, eating and drinking animations, effects). The text below is the regular build's README, "
           "then the ESL build's README (differences only matter if you pick ESL).\n\n" + rr.split("\n", 1)[1].strip() +
           "\n\n\n=== ESL BUILD ===\n\n" + esl_note + "\n")
 

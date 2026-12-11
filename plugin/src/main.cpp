@@ -203,7 +203,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLog();
-	SKSE::log::info("LastSeed.dll 1.4.21, game {}", REL::Module::get().version().string());
+	SKSE::log::info("LastSeed.dll 1.4.22, game {}", REL::Module::get().version().string());
 	Settings::Get().Load();
 	Spoilage::Register();
 	SKSE::GetPapyrusInterface()->Register(RegisterPapyrus);

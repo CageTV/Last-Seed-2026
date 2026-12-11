@@ -106,6 +106,9 @@ Function CarriageMeal(Float hunger0, Float thirst0, Float time0)
       EndIf
     EndIf
   EndWhile
+  If tries >= 20 && !outOfFood && !outOfDrink
+    Debug.Trace("[LastSeed] carriage meal: stopped after " + tries as String + " rounds with a need still above its pre-ride value")
+  EndIf
   Debug.Trace("[LastSeed] carriage meal: ate " + ate as String + ", drank " + drank as String + ", hunger now " + hs.attributeValueGlobal.GetValue() as String + " (was " + hunger0 as String + "), thirst now " + ts.attributeValueGlobal.GetValue() as String + " (was " + thirst0 as String + ")")
   If ate > 0 || drank > 0
     Debug.Notification("During the ride you ate " + ate as String + " and drank " + drank as String + " from your supplies.")
