@@ -11,10 +11,10 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition"
-MODS = r"C:\Modlists\Tabula\mods"
-FROSTFALL = r"E:\WorkSpace\Frostfall-2026-repo"       # https://github.com/CageTV/Frostfall-2026 (imports/chesko-shared, MIT)
-CAMPFIRE = r"E:\WorkSpace\Frostfall-Modernized\upstream-chesko\Scripts\Source"  # https://github.com/chesko256/Campfire (MIT)
-SKYUI = r"E:\WorkSpace\Frostfall-Modernized\imports\skyui"                      # SkyUI SDK sources (compile time only)
+MODS = r"E:\MO2_test\mods"
+FROSTFALL = r"F:\WorkSpace\Frostfall-2026-repo"       # https://github.com/CageTV/Frostfall-2026 (imports/chesko-shared, MIT)
+CAMPFIRE = r"F:\WorkSpace\Campfire-2026\src\scripts"  # https://github.com/chesko256/Campfire (MIT)
+SKYUI = r"F:\WorkSpace\Frostfall-2026-repo\imports\skyui"                      # SkyUI SDK sources (compile time only)
 
 COMPILER = os.path.join(GAME, "Papyrus Compiler", "PapyrusCompiler.exe")
 FLAGS = os.path.join(GAME, "Data", "Source", "Scripts", "TESV_Papyrus_Flags.flg")
@@ -24,10 +24,11 @@ IMPORTS = [
     os.path.join(HERE, "imports", "stubs"),                                  # compile-only stubs for Last Seed's own types
     os.path.join(HERE, "imports", "lastseed-decompiled"),                    # Last Seed's other scripts, decompiled locally (not in the repo)
     CAMPFIRE,
+    os.path.join(FROSTFALL, "release-contents", "scripts", "source"),        # FrostUtil
     os.path.join(FROSTFALL, "imports", "chesko-shared"),
     os.path.join(FROSTFALL, "imports", "stubs"),                             # compile-only stubs for optional third-party types
     SKYUI,
-    os.path.join(MODS, "Skyrim Script Extender (SKSE64) 203", "Scripts", "Source"),
+    r"E:\Modlists\NSW\mods\Skyrim Script Extender (SKSE64)\Scripts\Source",
     os.path.join(MODS, "PapyrusUtil SE - Modders Scripting Utility Functions", "Scripts", "Source"),
     os.path.join(MODS, "powerofthree's Papyrus Extender", "Source", "scripts"),
     os.path.join(MODS, "FileAccess Interface for Skyrim SE Scripts - FISSES", "scripts", "source"),

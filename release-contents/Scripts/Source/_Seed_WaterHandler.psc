@@ -294,7 +294,7 @@ function fillAllWaterskinsOrDrink_start()
 		if kind == 3
 			_Seed_WaterskinsNoWaterMsg.Show()
 		else
-			fillAllWaterskinsOrDrink(kind == 1, true)
+			fillAllWaterskinsOrDrinkKneel(kind == 1, true)
 		endif
 	endif
 endFunction
@@ -309,11 +309,11 @@ function fillAllWaterskinsOrDrink_startNoWater()
 			if kind == 3
 				_Seed_WaterskinsNoWaterMsg.Show()
 			else
-				fillAllWaterskinsOrDrink(kind == 1, true)
+				fillAllWaterskinsOrDrinkKneel(kind == 1, true)
 			endif
 		endif
 	elseif IsPlayerInRain()
-		fillAllWaterskinsOrDrink(true)
+		fillAllWaterskinsOrDrinkKneel(true, false)
 	elseif isOnSnow(PlayerRef)
 		fillAllWaterskins_Snow()	
 	ElseIf isInShallowWater(PlayerRef) || isAtWaterfall(PlayerRef)
@@ -321,14 +321,20 @@ function fillAllWaterskinsOrDrink_startNoWater()
 		if kind2 == 3
 			_Seed_WaterskinsNoWaterMsg.Show()
 		else
-			fillAllWaterskinsOrDrink(kind2 == 1, true)
+			fillAllWaterskinsOrDrinkKneel(kind2 == 1, true)
 		endif
 	else
 		_Seed_WaterskinsNoWaterMsg.Show()
 	endif
 endFunction
 
-function fillAllWaterskinsOrDrink(bool cleanWater = true, bool abKneel = false)
+; Keep this signature: Last Seed's own compiled scripts (well bucket and rain barrel activators) call it with one argument, and Papyrus
+; refuses a call whose argument count does not match, so adding a parameter here silently breaks them (that was 1.4.20 - 1.4.23).
+function fillAllWaterskinsOrDrink(bool cleanWater = true)
+	fillAllWaterskinsOrDrinkKneel(cleanWater, false)
+endFunction
+
+function fillAllWaterskinsOrDrinkKneel(bool cleanWater, bool abKneel)
 	if(_Seed_Setting_DiseaseChanceDirtyWater.getValue() == 0)
 		cleanWater = true
 	endif
